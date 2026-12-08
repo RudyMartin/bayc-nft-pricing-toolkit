@@ -83,3 +83,33 @@ The deployed Ethereum BAYC contract's verified source is on [Etherscan](https://
 | [yuga-labs/ape-portal-public](https://github.com/yuga-labs/ape-portal-public) | Yuga Labs' ApeChain portal UI, a separate project from the original BAYC contract |
 
 See also the [BAYC contract walkthrough](https://betterprogramming.pub/bored-ape-yacht-club-smart-contract-breakdown-6c254c774394), [Ordinals reference](https://ordinals.com/content/6a415863875f212082dc78d96d27565e97fbc6f1f16a11a5e6dc9850cf6e8d00i0), and [coverage of the minting authority change](https://forklog.com/en/yuga-labs-eliminates-unlimited-bayc-nft-minting/).
+
+## Pricing chat and temporal graph
+
+Run the local chat assistant with standard Python. It recognizes common pricing questions and reads the dated snapshot. It does not call a language model, make live-price claims, or place orders.
+
+```bash
+python pricing_chat.py dec08_snapshot.json watchlist.json
+python pricing_chat.py dec08_snapshot.json watchlist.json --ask "What's my max bid on #4113 at 60 days?"
+python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Show me Diamond Stud comps through 2026-12-03"
+python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Did #6452 resell within seven days of a batch?"
+python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Which apes are worth bidding on at 30 days?"
+```
+
+The graph joins the same inputs in an in-memory SQLite database. Its `edges` view exposes links between apes, traits, sales, transactions and wallets. Historical comp and resale queries apply an inclusive UTC date cutoff to sales. Trait labels come from the snapshot. USD estimates for individual fills use the previous UTC close, which avoids using a close that was unavailable at the trade time. Pricing and bid answers use the dated watchlist rather than replaying its estimates at historical dates.
+
+```bash
+python pricing_graph.py dec08_snapshot.json --through 2026-12-03 comps "Diamond Stud"
+python pricing_graph.py dec08_snapshot.json resales --trait "Diamond Stud"
+python pricing_graph.py dec08_snapshot.json graph 6452
+```
+
+### Example token graph
+
+```mermaid
+flowchart TD
+    A["BAYC #6452"]
+    A --> T["Background · Blue / Earring · Silver Stud / Eyes · Bored / Fur · Black / Hat · Seaman's Hat / Mouth · Bored"]
+    A --> S0["Dec 03 16:16 UTC · 5.730 ETH · 10-ape batch"]
+    S0 --> S1["Dec 03 18:55 UTC · 6.450 ETH"]
+```
