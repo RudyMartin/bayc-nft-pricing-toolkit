@@ -1,2 +1,85 @@
-# bayc-pricing-toolkit
-bayc-pricing-toolkit
+# BAYC Pricing Toolkit
+
+A Python research toolkit for Bored Ape Yacht Club sales, listing comps and ETH/USD exposure. The included research snapshot is dated Dec. 8, 2026. It covers 90 days of sales and an observed subset of OpenSea listings.
+
+| Research view | Output |
+|---|---|
+| 30-day BAYC trading | [Floor, sales and volume](charts/BAYC_30_Day_Trading.png) |
+| T1 Bin Builders | [Theme comps](charts/BAYC_T1_Bin_Builders.png) |
+| T2 Gem Hunters | [Rare trait premiums and listing screen](charts/BAYC_T2_Gem_Hunters.png) |
+| T3 Lot Scouts | [Batch trades and item selection](charts/BAYC_T3_Lot_Scouts.png) |
+| T4 Value Predictors | [Fair-value ranges and ask premiums](charts/BAYC_T4_Value_Predictors.png) |
+| USD holding periods | [30/60/90/180-day scenarios](charts/eth_usd_hold_scenarios.png) · [Maximum bids by ape and horizon](charts/downside_bid_caps.csv) |
+
+
+Run with Python 3.10 or newer. Reports use the standard library. Install matplotlib if you want PNG charts.
+
+```bash
+python bayc.py dec08_snapshot.json watchlist.json
+python -m pip install matplotlib
+python bayc.py dec08_snapshot.json watchlist.json --charts
+```
+
+The CLI writes `output/report.json` and `output/downside_bid_caps.csv`. With `--charts`, it also writes six PNGs, including `eth_usd_hold_scenarios.png`. The included snapshot ends Dec. 8, 2026. Its last day is partial. The program reads local inputs and makes no trades.
+
+## Calculations
+
+- **Market.** UTC daily listed floor, individual priced fills, daily median, summed volume, seller counts, transaction counts and accepted bids. Volume follows the provider's volume flags. The strategy calculations follow its stricter price flags.
+- **T1 Bin Builders.** Theme rules match one or more traits. The last qualifying sale per ape in each period contributes to the median and the median premium over the same day's collection median. Set the theme map and split date in the config to change the screen.
+- **T2 Gem Hunters.** The rarity cutoff defaults to 250 apes. Each trait receives the latest sale per ape, sale count, median price, median same-day premium and observed single-ape asks. Apes with several traits contribute to several groups.
+- **T3 Lot Scouts.** A batch is a transaction with multiple token IDs. The report compares its median with other same-day sales. First observed resales by the original buyer wallet within seven days feed the after-fee spread. Unobserved exits have null outcomes. Listing inventory lists each wallet's cheapest observed single-ape asks separately from multi-item orders. An inventory group does not imply a bundled listing.
+- **T4 Value Predictors.** Prices from past sales are multiplied by today's listed floor divided by their sale-day floor. The default model combines distinct other apes sharing the configured trait and up to three own-token sales with twice the weight. At least five recent trait comps restrict the comparison to the last 30 days. The default range uses the first and third quartiles. The watchlist preserves the earlier hand-reviewed ranges and test listings as explicit overrides. Remove `range` and `test_listing` to see the computed range and midpoint-based listing instead. Ask color uses the range, while the numeric spread uses its midpoint.
+- **FX and carry.** ETH/USD scenarios compound a chosen 30-day rate over the holding period. At exit, NFT proceeds after fees are converted to USD. The hurdle compounds at an annual USD rate. Edit the entry, exit, fee, total assumed gas paid upfront, rates and hurdle to stress-test an ape. The scenario rates are assumptions and carry no assigned probabilities.
+
+```bash
+python bayc.py dec08_snapshot.json watchlist.json --fx-token 4113 \
+  --entry 6.10 --exit 6.99 --fee 0.02 --gas 0.01 --hurdle 0.05 \
+  --monthly -0.10 0 0.10 --out scenario
+```
+
+## Downside bid caps
+
+The CSV and JSON calculate each watchlist ape's maximum entry at 30, 60, 90 and 180 days using both the test listing and the low end of the fair-value range. Caps use the separate `--downside` stress rate. The chart uses `--downside`, a flat path and `--upside`, and shows nominal USD P&L at the test listing. Chart break-even days exclude the opportunity-cost hurdle. Caps include it.
+
+`max bid in ETH = exit ETH × (1 − fee) × (1 + downside)^(days/30) ÷ (1 + hurdle)^(days/365) − upfront gas in ETH`
+
+For the sample under `charts/`, run the toolkit with `--charts --gas 0.01 --downside -0.10 --hurdle 0.05`. The optional `best_offer` values in the watchlist are dated observations, and `historical_entry` models a past fill. Missing offers are left blank. A cap above a visible offer leaves possible bidding room but says nothing about seller acceptance.
+
+## Updating inputs
+
+The normalized snapshot JSON uses these fields:
+
+| Field | Content |
+|---|---|
+| as_of, partial_last_day | ISO date and boolean |
+| current_floor | Current collection floor in ETH |
+| floor, eth_usd | Maps from ISO UTC dates to the listed floor or USD per ETH |
+| trades | NFTFox fills with tradeId, time (UTC Unix seconds), txHash, tokenId, unitPrice, buyer, seller, tradeType, ohlcExcluded, volumeExcluded |
+| listings | Records with token, seller, price (ETH), items (the number of NFTs offered) and status |
+| traits | Token ID to trait-name/value map for relevant tokens |
+| trait_supply | Trait name to trait value to collection count |
+
+Token IDs are strings. Fills use ETH-equivalent unit prices and one ape per row. The input should contain only this BAYC Ethereum contract. Provide the as-of ETH/USD price, a positive current floor, and at least one floor observation per sale day used for T4. Verify listing coverage before drawing market-wide conclusions. The included snapshot contains 100 observed OpenSea orders, not every listing. Use `python bayc.py --help` for all options.
+
+## Snapshot sources
+
+- [NFTFox BAYC on-chain market and standard-filter trade data](https://nftfox.com/c/eth/boredapeyachtclub)
+- [NFTHUD BAYC floor snapshots](https://www.nfthud.io/collections/boredapeyachtclub)
+- [OpenSea BAYC listing observations](https://opensea.io/collection/boredapeyachtclub)
+- [Apebase trait metadata](https://github.com/skogard/apebase)
+- [Coinbase Exchange ETH-USD daily candles](https://api.exchange.coinbase.com/products/ETH-USD/candles?granularity=86400&start=2026-06-10T00%3A00%3A00Z&end=2026-12-08T00%3A00%3A00Z)
+
+## BAYC contract and related projects
+
+The deployed Ethereum BAYC contract's verified source is on [Etherscan](https://etherscan.io/address/0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D#code). The BAYC toolkit is an independent market-research project. The links are references.
+
+| Project | Scope |
+|---|---|
+| [skogard/apebase](https://github.com/skogard/apebase) | Community metadata and trait index used for the snapshot |
+| [dabit3/bored-ape-yacht-club-api-and-subgraph](https://github.com/dabit3/bored-ape-yacht-club-api-and-subgraph) | Community Graph Protocol indexing example |
+| [nathancooperjones/thisboredapedoesnotexist](https://github.com/nathancooperjones/thisboredapedoesnotexist) | Community generative-art research code and notebooks |
+| [fiveoutofnine/on-mint-generation](https://github.com/fiveoutofnine/on-mint-generation) | Community example of trait generation at mint time |
+| [0xkarmacoma/bayc-invariant-testing](https://github.com/0xkarmacoma/bayc-invariant-testing) | Defensive contract invariant tests |
+| [yuga-labs/ape-portal-public](https://github.com/yuga-labs/ape-portal-public) | Yuga Labs' ApeChain portal UI, a separate project from the original BAYC contract |
+
+See also the [BAYC contract walkthrough](https://betterprogramming.pub/bored-ape-yacht-club-smart-contract-breakdown-6c254c774394), [Ordinals reference](https://ordinals.com/content/6a415863875f212082dc78d96d27565e97fbc6f1f16a11a5e6dc9850cf6e8d00i0), and [coverage of the minting authority change](https://forklog.com/en/yuga-labs-eliminates-unlimited-bayc-nft-minting/).

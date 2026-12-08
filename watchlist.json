@@ -1,0 +1,115 @@
+{
+  "split_date": "2026-12-01",
+  "watchlist": {
+    "4113": {
+      "trait": "Earring",
+      "range": [
+        6.5,
+        7.15
+      ],
+      "test_listing": 6.99,
+      "max_bid": 6.1,
+      "decision": "bid",
+      "best_offer": 5.55
+    },
+    "5824": {
+      "trait": "Fur",
+      "range": [
+        6.45,
+        6.9
+      ],
+      "test_listing": 6.79,
+      "max_bid": 6.35,
+      "decision": "bid",
+      "best_offer": 5.43
+    },
+    "3713": {
+      "trait": "Eyes",
+      "range": [
+        5.85,
+        6.2
+      ],
+      "test_listing": 6.15,
+      "max_bid": 5.7,
+      "decision": "bid",
+      "best_offer": 5.45
+    },
+    "974": {
+      "trait": "Eyes",
+      "range": [
+        5.85,
+        6.2
+      ],
+      "test_listing": 6.15,
+      "max_bid": 5.95,
+      "decision": "bid"
+    },
+    "5723": {
+      "trait": "Mouth",
+      "range": [
+        6.05,
+        6.45
+      ],
+      "test_listing": 6.39,
+      "max_bid": 6.1,
+      "decision": "bid",
+      "best_offer": 5.36
+    },
+    "1342": {
+      "trait": "Clothes",
+      "range": [
+        5.6,
+        5.85
+      ],
+      "test_listing": 5.79,
+      "decision": "skip"
+    },
+    "4475": {
+      "trait": "Hat",
+      "range": [
+        5.55,
+        5.95
+      ],
+      "test_listing": 5.89,
+      "decision": "skip"
+    },
+    "9651": {
+      "trait": "Hat",
+      "range": [
+        5.5,
+        5.75
+      ],
+      "test_listing": 5.75,
+      "decision": "skip"
+    },
+    "7830": {
+      "trait": "Hat",
+      "range": [
+        5.65,
+        6.1
+      ],
+      "test_listing": 5.99,
+      "decision": "skip"
+    },
+    "4999": {
+      "trait": "Hat",
+      "range": [
+        6.2,
+        6.55
+      ],
+      "test_listing": 6.49,
+      "decision": "historical example",
+      "historical_entry": 5.72
+    },
+    "5485": {
+      "trait": "Hat",
+      "range": [
+        5.5,
+        5.8
+      ],
+      "test_listing": 5.74,
+      "decision": "historical example",
+      "historical_entry": 5.7
+    }
+  }
+}
