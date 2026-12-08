@@ -12,6 +12,35 @@ A Python research toolkit for Bored Ape Yacht Club sales, listing comps and ETH/
 | USD holding periods | [30/60/90/180-day scenarios](charts/eth_usd_hold_scenarios.png) · [Maximum bids by ape and horizon](charts/downside_bid_caps.csv) |
 
 
+## Chart previews
+
+![Daily BAYC floor, actual sale prices, and ETH volume](charts/BAYC_30_Day_Trading.png)
+
+![BAYC downside, flat, and upside ETH scenarios and USD profit by holding period](charts/eth_usd_hold_scenarios.png)
+
+<details>
+<summary>See the four strategy charts</summary>
+
+### T1 · Bin Builders
+
+![BAYC themed bins and completed sale premiums](charts/BAYC_T1_Bin_Builders.png)
+
+### T2 · Gem Hunters
+
+![BAYC rare trait premiums, asking prices, and resale targets](charts/BAYC_T2_Gem_Hunters.png)
+
+### T3 · Lot Scouts
+
+![BAYC batch sale comparisons and item-specific bid decisions](charts/BAYC_T3_Lot_Scouts.png)
+
+### T4 · Value Predictors
+
+![BAYC asking prices above and below comp-based fair value](charts/BAYC_T4_Value_Predictors.png)
+
+</details>
+
+## Quick start
+
 Run with Python 3.10 or newer. Reports use the standard library. Install matplotlib if you want PNG charts.
 
 ```bash
@@ -60,6 +89,29 @@ The normalized snapshot JSON uses these fields:
 | trait_supply | Trait name to trait value to collection count |
 
 Token IDs are strings. Fills use ETH-equivalent unit prices and one ape per row. The input should contain only this BAYC Ethereum contract. Provide the as-of ETH/USD price, a positive current floor, and at least one floor observation per sale day used for T4. Verify listing coverage before drawing market-wide conclusions. The included snapshot contains 100 observed OpenSea orders, not every listing. Use `python bayc.py --help` for all options.
+
+## Run the checks
+
+Run the standard-library regression suite from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The suite checks the published snapshot counts, historical comp cutoffs, same-wallet batch resale matching, the chat bid screen, and CLI output. To check chart generation, install matplotlib and run the chart command above.
+
+## Code provenance and alternatives
+
+The Python analytics, chat interface and SQLite graph were written for this toolkit. They import no code from the related BAYC repositories below. The bundled snapshot uses trait data from Apebase and combines it with dated floor, sale, listing and FX records from the sources listed below.
+
+| Audience | Option | When to use it |
+|---|---|---|
+| Developer | [Apebase](https://github.com/skogard/apebase) | Read BAYC metadata from a file and join traits by token ID. This supplied trait data for the included snapshot. |
+| Developer | [Dabit's BAYC subgraph](https://github.com/dabit3/bored-ape-yacht-club-api-and-subgraph) | Explore a GraphQL schema for trait search and token ownership. Confirm deployment availability before relying on the legacy explorer link. |
+| Developer | [Verified BAYC contract on Etherscan](https://etherscan.io/address/0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D#code) | Inspect deployed contract source and verify transactions. |
+| Trader | [OpenSea BAYC](https://opensea.io/collection/boredapeyachtclub) | Check current asks, offers and item pages before acting. The toolkit works from a local snapshot. |
+| Trader | [NFTFox BAYC](https://nftfox.com/c/eth/boredapeyachtclub) | Inspect completed trades and market history independently of current asks. |
+| Trader | [NFTHUD BAYC](https://www.nfthud.io/collections/boredapeyachtclub) | Compare listed-floor history and collection-level activity. |
 
 ## Snapshot sources
 
