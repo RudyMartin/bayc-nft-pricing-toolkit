@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from llm_chat import (DEFAULT_MODEL, canonical, chat, classify, context_for,
-                      llm_reply, local_transport, openrouter_key)
+from llm_chat import (DEFAULT_MODEL, MAX_TOKENS, canonical, chat, classify,
+                      context_for, llm_reply, local_transport, openrouter_key)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -53,7 +53,8 @@ class ChatChecks(unittest.TestCase):
         self.assertEqual(chat(messages, key=None, model="local-a3b",
                               post=local_transport("http://localhost:8080/v1/", post)), "local")
         post.assert_called_once_with("http://localhost:8080/v1/chat/completions",
-                                     {"model": "local-a3b", "messages": messages}, None)
+                                     {"model": "local-a3b", "messages": messages,
+                                      "max_tokens": MAX_TOKENS}, None)
 
 
 class ClassifyChecks(unittest.TestCase):

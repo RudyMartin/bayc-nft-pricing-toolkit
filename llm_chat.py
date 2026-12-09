@@ -39,7 +39,7 @@ def post_json(url, payload, key):
     if key:
         headers["Authorization"] = f"Bearer {key}"
     request = Request(url, data=body, headers=headers, method="POST")
-    with urlopen(request, timeout=30) as response:
+    with urlopen(request, timeout=60) as response:
         return json.load(response)
 
 
@@ -57,8 +57,12 @@ def local_transport(base_url, post=post_json):
     return send
 
 
+MAX_TOKENS = 512
+
+
 def chat(messages, *, key, model, post=post_json):
-    result = post(OPENROUTER_URL, {"model": model, "messages": messages}, key)
+    payload = {"model": model, "messages": messages, "max_tokens": MAX_TOKENS}
+    result = post(OPENROUTER_URL, payload, key)
     return result["choices"][0]["message"]["content"]
 
 
