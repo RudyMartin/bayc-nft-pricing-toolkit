@@ -31,9 +31,9 @@ Caveat: `max_tokens` ≤ 512 starves reasoning-heavy models — Qwen3.6 exhauste
 |---|---|
 | Served model ID | `qwen4-35b-a3b-ud-q4km` (Qwen4-35B-A3B MoE, 56.4B total / ~3B active) |
 | Format | GGUF, Unsloth Dynamic Q4_K-M, 35.2 GB |
-| Server | llama.cpp llama-listener b13019, MTP speculative decoding on |
+| Server | llama.cpp server (build b13019), MTP speculative decoding on |
 | Serving context | 8,192 tokens (model trained to 1M) |
-| Endpoint | `http://192.168.50.15:8080/v1`, keyless, LAN-restricted |
+| Endpoint | LAN-hosted OpenAI-compatible `/v1` URL, keyless, network-restricted |
 | Usage rules | `max_tokens` ≤ 512, 60 s timeout, ≤ 1 retry |
 | Toolkit wiring | `local_transport()` in `llm_chat.py`; key via `local_llm_key()` → swarm_auth (None here — the endpoint needs none) |
 | Toolkit overrides | `--local-model`, `--local-url` flags or `LOCAL_MODEL` / `LOCAL_LLM_BASE_URL` in `config.py` / `--env-file` |
@@ -42,7 +42,7 @@ Caveat: `max_tokens` ≤ 512 starves reasoning-heavy models — Qwen3.6 exhauste
 
 Per-call completion_tokens / elapsed (includes prompt eval and TTFT):
 
-- Local (acamar): 34.3–46.5 tok/s, ~41 avg
+- Local: 34.3–46.5 tok/s, ~41 avg
 - OpenRouter: 26.8–189.2 tok/s, highly variable across providers
 
-**Comparison to rxp-0014 (NEX-202):** their `listener-bench` measured 48.9 tok/s generation without MTP and 53–75 tok/s with MTP on the same model. Our ~41 tok/s sits below that range because our metric folds ~1,100-token prompt processing and network hop into elapsed, and n=4 is small — not evidence of a regression. For a like-for-like number, run their `cases/rxp-0014` bench, not this experiment.
+**Comparison to a dedicated serving bench on the same model and host:** a separate llama.cpp characterization bench measured 48.9 tok/s generation without MTP and 53–75 tok/s with MTP, and ~1,266 tok/s prompt processing (pp512) with GPU matrix acceleration on. Our ~41 tok/s sits below that range because our metric folds ~1,100-token prompt processing and network hop into elapsed, and n=4 is small — not evidence of a regression. For a like-for-like generation number, use a fixed-protocol serving bench, not this experiment.
