@@ -2,6 +2,28 @@
 
 A Python research toolkit for Bored Ape Yacht Club sales, listing comps and ETH/USD exposure. The included research snapshot is dated Dec. 8, 2026. It covers 90 days of sales and an observed subset of OpenSea listings.
 
+## Solutions
+
+| Trader question | Use |
+|---|---|
+| What have comparable apes actually sold for? | [Theme, trait and fair-value comps](#chart-previews) |
+| How much can I bid if ETH falls before I sell? | [USD holding scenarios and downside bid caps](#downside-bid-caps) |
+| Could I have known this comp when I placed the bid? | [Replay a trade without hindsight](#replay-a-trade-without-hindsight) |
+
+### Replay a trade without hindsight
+
+**Problem:** A backtest can overstate how good a bid was by using a resale that happened later, or a trade the data feed had yet to capture. The bitemporal graph checks both the time the trade happened and the time it became available in the captured data.
+
+**Example:** BAYC #6452 filled at **5.73 ETH at 16:16 UTC** on December 3, 2026, and resold at **6.45 ETH at 18:55 UTC**. Say you're reviewing a bid you could have placed at **17:00 UTC**.
+
+| Evidence | What counts at 17:00 UTC |
+|---|---|
+| 5.73 ETH batch fill | A possible comp, if your data feed had captured it by 17:00. |
+| 6.45 ETH resale | A later outcome, outside the evidence for that bid. |
+| A listing seen in a snapshot | An observed ask at capture time. You still need order history to verify that it was executable at 17:00. |
+
+The bundled tape records both trades after the fact. It can show the sequence, but it cannot prove the earlier fill was visible to a trader at 17:00. Use a refresh archive captured by your decision time to test what you could actually have known. [Run the replay](#bitemporal-graph-replay) · [Verify the batch fill](https://etherscan.io/tx/0x59350892ecd4820a4866df54f6d3a58c3c6441f1b2016ca04db31908dc4cc108)
+
 | Research view | Output |
 |---|---|
 | 30-day BAYC trading | [Floor, sales and volume](charts/BAYC_30_Day_Trading.png) |
