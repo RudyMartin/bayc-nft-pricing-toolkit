@@ -9,6 +9,7 @@ A Python research toolkit for Bored Ape Yacht Club sales, listing comps and ETH/
 | What have comparable apes actually sold for? | [Theme, trait and fair-value comps](#chart-previews) |
 | How much can I bid if ETH falls before I sell? | [USD holding scenarios and downside bid caps](#downside-bid-caps) |
 | Could I have known this comp when I placed the bid? | [Replay a trade without hindsight](#replay-a-trade-without-hindsight) |
+| How do I refresh with live OpenSea data? | [Instant 7-day key or full developer key](#static-mode-and-on-demand-refresh) |
 
 ### Replay a trade without hindsight
 
@@ -122,6 +123,14 @@ python pricing_chat.py dec08_snapshot.json watchlist.json --mode refresh
 ```
 
 Coinbase ETH/USD can refresh without an OpenSea key. For OpenSea, set `OPENSEA_API_KEY` in your local environment before running the command. The application reads the key from the environment and does not include it in archives. It queries the collection floor, first page of best listings, up to five pages of sales in the last 48 hours, and the best item offer for each watchlist token. This is an on-demand snapshot. It does not subscribe to the Stream API or reconstruct missing pre-fill events.
+
+Two self-serve ways to get a key:
+
+```bash
+curl -X POST https://api.opensea.io/api/v2/auth/keys
+```
+
+This mints a free-tier key instantly with no signup; it expires after 7 days. For higher rate limits, create a full developer key at [OpenSea developer settings](https://opensea.io/settings/developer).
 
 Every refresh reply labels the coverage of each source. Unavailable OpenSea offers are excluded from bid screening. Unavailable listings, floor, sales, or FX retain their dated baseline and are labeled. The toolkit keeps the original traits and reviewed pricing assumptions. Incoming sales are restricted to single BAYC tokens settled in ETH/WETH, and their trade side stays unknown unless already verified in the original tape.
 
