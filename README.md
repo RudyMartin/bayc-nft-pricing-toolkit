@@ -2,6 +2,8 @@
 
 A Python research toolkit for Bored Ape Yacht Club sales, listing comps and ETH/USD exposure. The included research snapshot is dated Dec. 8, 2026. It covers 90 days of sales and an observed subset of OpenSea listings.
 
+This is a research tool, not financial advice. The snapshot is dated, its listing coverage is partial, and prices are estimates. Verify current market data before acting.
+
 ## Solutions
 
 | Trader question | Use |
