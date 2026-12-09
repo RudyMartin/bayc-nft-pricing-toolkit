@@ -234,7 +234,9 @@ def analyze(data, config, args):
                    "max_bid": bid, "decision": spec.get("decision"),
                    "at_bid_net_spread": net_spread(bid, listing, args.fee, args.gas)
                    if bid is not None and listing is not None else None})
-    spot = data["eth_usd"][str(as_of)]
+    spot = data["eth_usd"].get(str(as_of), data.get("carried_fx_usd"))
+    if spot is None:
+        raise ValueError("Missing ETH/USD price for analysis day")
     for row in t4:
         row["holding_screen"] = bid_screen(row, config["watchlist"][row["token"]], spot, args)
     historical = {}

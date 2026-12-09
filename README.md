@@ -91,6 +91,26 @@ The normalized snapshot JSON uses these fields:
 
 Token IDs are strings. Fills use ETH-equivalent unit prices and one ape per row. The input should contain only this BAYC Ethereum contract. Provide the as-of ETH/USD price, a positive current floor, and at least one floor observation per sale day used for T4. Verify listing coverage before drawing market-wide conclusions. The included snapshot contains 100 observed OpenSea orders, not every listing. Use `python bayc.py --help` for all options.
 
+## Static mode and on-demand refresh
+
+The pricing chat starts in **Static** mode by default. It uses the bundled snapshot and makes no network requests. Type `/status` for data coverage. Use `/refresh` to fetch and archive newer inputs, and `/static` to return to the original snapshot. You can also start in refresh mode:
+
+```bash
+python pricing_chat.py dec08_snapshot.json watchlist.json --mode refresh
+```
+
+Coinbase ETH/USD can refresh without an OpenSea key. For OpenSea, set `OPENSEA_API_KEY` in your local environment before running the command. The application reads the key from the environment and does not include it in archives. It queries the collection floor, first page of best listings, up to five pages of sales in the last 48 hours, and the best item offer for each watchlist token. This is an on-demand snapshot. It does not subscribe to the Stream API or reconstruct missing pre-fill events.
+
+Every refresh reply labels the coverage of each source. Unavailable OpenSea offers are excluded from bid screening. Unavailable listings, floor, sales, or FX retain their dated baseline and are labeled. The toolkit keeps the original traits and reviewed pricing assumptions. Incoming sales are restricted to single BAYC tokens settled in ETH/WETH, and their trade side stays unknown unless already verified in the original tape.
+
+Refresh archives are written to `output/snapshots/` by default. To replay one offline with its captured watchlist and data coverage:
+
+```bash
+python pricing_chat.py output/snapshots/<archive-filename>.json
+```
+
+Sources: [OpenSea collection events](https://docs.opensea.io/reference/list_events_by_collection), [OpenSea item best offer](https://docs.opensea.io/reference/get_best_offer_nft), [Coinbase Exchange ticker](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-ticker).
+
 ## Run the checks
 
 Run the standard-library regression suite from the repository root:

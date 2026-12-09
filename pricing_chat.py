@@ -8,6 +8,7 @@ from math import floor
 from types import SimpleNamespace
 
 from bayc import analyze
+from live_data import archive, key_from_environment, refresh
 from pricing_graph import batch_resales, connect, render_token, token_sales, trait_comps
 
 HELP = """Try:
@@ -17,7 +18,8 @@ HELP = """Try:
   Did #6452 resell within seven days of a batch?
   Show graph for #6452
   Which apes are worth bidding on at 30 days?
-Include # before a token ID. Use YYYY-MM-DD for a historical cutoff."""
+Include # before a token ID. Use YYYY-MM-DD for a historical cutoff.
+Commands: /refresh, /static, /status, exit."""
 
 
 def market_link(token):
@@ -89,7 +91,7 @@ def answer(question, db, report):
                     "Assumes −10% ETH/USD per 30 days, 2% exit fees, 0.01 ETH gas and a 5% annual USD hurdle.")
         if not token:
             eligible=[r for r in watched.values() if cap(r)["low_comp_clears_best_offer"] is True]
-            lines=[f"{days}-day downside screen using {as_of} observed offers."]
+            lines=[f"{days}-day downside screen using offers verified in the {as_of} snapshot."]
             for r in sorted(eligible,key=lambda a:cap(a)["low_comp"]-a["holding_screen"]["best_offer"],reverse=True):
                 lines.append(f"- #{r['token']} · {r['value']}: {bid_money(cap(r)['low_comp'])} WETH ceiling vs. "
                              f"{money(r['holding_screen']['best_offer'])} WETH best offer. {market_link(r['token'])}")
@@ -104,32 +106,102 @@ def answer(question, db, report):
     return HELP
 
 
+def data_status(snapshot, *, replay=False):
+    info = snapshot.get("refresh")
+    if not info:
+        return f"Data: Static · {snapshot['as_of']} UTC"
+    sources = info["sources"]
+    base = info["baseline_date"]
+    mode = "Replay" if replay else "Refresh"
+    lines = [f"Data: {mode} · captured {info['observed_at']}"]
+    for key, label in (("fx", "ETH/USD"), ("floor", "Floor"), ("listings", "Listings"), ("sales", "Sales")):
+        source = sources[key]
+        detail = source["detail"]
+        lines.append(f"{label}: {source['status']} ({detail})"
+                     if source["status"] == "refreshed" else
+                     f"{label}: {base} baseline ({detail})")
+    offers = [v for k,v in sources.items() if k.startswith("offer:")]
+    count = sum(v["status"] == "refreshed" for v in offers)
+    lines.append(f"Best offers: {count}/{len(offers)} item queries refreshed; unavailable offers are excluded.")
+    lines.append(f"Trait metadata and reviewed pricing overrides remain dated {base}.")
+    return "\n".join(lines)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("snapshot",type=Path)
-    p.add_argument("watchlist",type=Path)
+    p.add_argument("watchlist",type=Path,nargs="?")
+    p.add_argument("--mode",choices=("static","refresh"),default="static")
+    p.add_argument("--archive-dir",type=Path,default=Path("output/snapshots"))
     p.add_argument("--ask")
     args=p.parse_args()
-    snapshot=json.loads(args.snapshot.read_text())
-    config=json.loads(args.watchlist.read_text())
+    base=json.loads(args.snapshot.read_text(encoding="utf-8"))
+    if "snapshot" in base and "watchlist" in base:
+        if args.watchlist is not None or args.mode == "refresh":
+            p.error("Replay archives by themselves. Use the original snapshot and watchlist to refresh.")
+        base, config = base["snapshot"], base["watchlist"]
+        replay = True
+    else:
+        if args.watchlist is None:
+            p.error("Supply a watchlist with a plain snapshot.")
+        config=json.loads(args.watchlist.read_text(encoding="utf-8"))
+        replay = False
     model=SimpleNamespace(fee=.02,gas=.01,hurdle=.05,rare_count=250,downside=-.10,upside=.10,
                           monthly=[-.10,0,.10],fx_token="4113",entry=None,exit=None)
-    report=analyze(snapshot,config,model)
-    db=connect(snapshot)
-    if args.ask:
-        print(answer(args.ask,db,report))
-        return
-    print(HELP)
-    while True:
+    db = None
+
+    def load_state(mode):
+        nonlocal db, report, banner
+        if replay and mode == "refresh":
+            print("Refresh requires the original snapshot and watchlist. Replay remains active.")
+            return
+        snapshot, current = base, config
+        if mode == "refresh":
+            snapshot, current = refresh(base, config, key=key_from_environment())
         try:
-            question=input("\nBAYC> ").strip()
-        except (EOFError,KeyboardInterrupt):
-            print()
-            break
-        if question.casefold() in {"quit","exit"}:
-            break
-        if question:
-            print(answer(question,db,report))
+            new_report = analyze(snapshot,current,model)
+            new_db = connect(snapshot)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise SystemExit(f"Invalid pricing snapshot: {exc}") from exc
+        if mode == "refresh":
+            print(f"Saved refresh snapshot: {archive(args.archive_dir, snapshot, current)}")
+        if db is not None:
+            db.close()
+        db, report = new_db, new_report
+        banner = data_status(snapshot, replay=replay)
+
+    def reply(question):
+        result = answer(question, db, report)
+        if banner.startswith("Data: Static"):
+            return result
+        return f"{banner}\n\n{result}"
+
+    report, banner = None, ""
+    load_state(args.mode)
+    try:
+        if args.ask:
+            print(reply(args.ask))
+            return
+        print(banner)
+        print(HELP)
+        while True:
+            try:
+                question=input("\nBAYC> ").strip()
+            except (EOFError,KeyboardInterrupt):
+                print()
+                break
+            command = question.casefold()
+            if command in {"quit","exit"}:
+                break
+            if command in {"/static", "/refresh", "/status"}:
+                if command != "/status":
+                    load_state(command[1:])
+                print(banner)
+            elif question:
+                print(reply(question))
+    finally:
+        if db is not None:
+            db.close()
 
 
 if __name__=="__main__":
