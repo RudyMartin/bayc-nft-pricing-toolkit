@@ -139,8 +139,12 @@ def main():
     llm = p.add_mutually_exclusive_group()
     llm.add_argument("--llm", action="store_true", help="route unmatched questions through OpenRouter")
     llm.add_argument("--local-llm", action="store_true", help="use a local OpenAI-compatible model")
+    p.add_argument("--openrouter-model", help="override OPENROUTER_MODEL with --llm")
+    p.add_argument("--local-model", help="override LOCAL_MODEL with --local-llm")
     p.add_argument("--ask")
     args=p.parse_args()
+    if args.openrouter_model and not args.llm or args.local_model and not args.local_llm:
+        p.error("Use --openrouter-model with --llm and --local-model with --local-llm.")
     base=json.loads(args.snapshot.read_text(encoding="utf-8"))
     if "snapshot" in base and "watchlist" in base:
         if args.watchlist is not None or args.mode == "refresh":
@@ -158,9 +162,9 @@ def main():
     llm_model = None
     llm_post = post_json
     if args.local_llm:
-        llm_model = os.environ.get("LOCAL_MODEL")
+        llm_model = args.local_model or os.environ.get("LOCAL_MODEL")
         if not llm_model:
-            p.error("--local-llm requires LOCAL_MODEL to match the server's model name")
+            p.error("--local-llm requires --local-model or LOCAL_MODEL to match the server's model name")
         try:
             llm_post = local_transport(os.environ.get("LOCAL_LLM_BASE_URL", DEFAULT_LOCAL_URL))
         except ValueError as exc:
@@ -169,7 +173,7 @@ def main():
     elif args.llm:
         llm_key = openrouter_key()
         if llm_key:
-            llm_model = os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL
+            llm_model = args.openrouter_model or os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL
         else:
             print("OPENROUTER_API_KEY not found; running without the LLM.")
     db = None

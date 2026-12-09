@@ -14,16 +14,8 @@ The graph and Python pricing engine are the reference for sales, bid caps and ti
 
 An early historical freeform cutoff also excluded later market rows and the current watchlist from the model context in the fixture test. Query rows are serialized as JSON fields so a model can read approved evidence. A fixture response tests the wiring and does not measure Qwen's routing accuracy.
 
-## How to run the live comparison
+## Run the two experiments
 
-Use the same snapshot, watchlist and questions across runs. With the local server running, set `LOCAL_MODEL` to its advertised ID and `LOCAL_LLM_BASE_URL` if it is not the default. For the cloud run, configure the authorized OpenRouter key and leave `OPENROUTER_MODEL` unset to test Qwen3.6-35B-A3B.
-
-```bash
-python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Sketch the lineage of collectible 6452 through 2026-12-02"
-python pricing_chat.py dec08_snapshot.json watchlist.json --local-llm --ask "Sketch the lineage of collectible 6452 through 2026-12-02"
-python pricing_chat.py dec08_snapshot.json watchlist.json --llm --ask "Sketch the lineage of collectible 6452 through 2026-12-02"
-```
-
-Use unfamiliar phrasing such as “Sketch the lineage of collectible 6452” to exercise the fallback. A question already matched by the CLI goes directly to Python in every mode and cannot distinguish the models. Compare each answer with its corresponding structured graph or pricing output. Record intent, token or trait, cutoff, numeric agreement, unsupported claims, latency, and billed tokens where available. Keep “unsupported or abstained” separate from “wrong answer.”
+See [Experiments](../experiments/README.md) for the fixed prompt set and model configuration. **exp-bayc-1** compares the deterministic graph to OpenRouter. **bayc-2** compares the same configured Qwen model through the local and OpenRouter backends on identical initial prompts.
 
 **Current status:** The graph cases and mocked routing ran locally. No OpenRouter inference or local A3B inference was performed in this environment. Live accuracy, latency, and cost remain unmeasured.

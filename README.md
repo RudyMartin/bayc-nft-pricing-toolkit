@@ -212,7 +212,7 @@ python pricing_chat.py dec08_snapshot.json watchlist.json --local-llm
 python pricing_chat.py dec08_snapshot.json watchlist.json --llm
 ```
 
-The optional model routes unfamiliar questions into existing tools and can explain returned facts. Python still computes prices and enforces query cutoffs. Use the graph CLI for intraday event-time and knowledge-time replay. See the [graph vs. Qwen comparison](research/graph-vs-qwen.md) for verified baselines and the live evaluation cases.
+The optional model routes unfamiliar questions into existing tools and can explain returned facts. Python still computes prices and enforces query cutoffs. Use the graph CLI for intraday event-time and knowledge-time replay. See [Experiments](experiments/README.md) for independent model settings and the reproducible **exp-bayc-1** (graph versus OpenRouter) and **bayc-2** (local versus OpenRouter) runs. The [graph vs. Qwen report](research/graph-vs-qwen.md) records the verified baseline.
 
 The graph joins the same inputs in an in-memory SQLite database. Its `edges` view exposes links between apes, traits, sales, transactions and wallets. Historical comp and resale queries apply an inclusive UTC date cutoff to sales. Trait labels come from the snapshot. USD estimates for individual fills use the previous UTC close, which avoids using a close that was unavailable at the trade time. Pricing and bid answers use the dated watchlist rather than replaying its estimates at historical dates.
 
