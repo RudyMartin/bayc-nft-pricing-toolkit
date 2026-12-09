@@ -16,6 +16,6 @@ An early historical freeform cutoff also excluded later market rows and the curr
 
 ## Run the two experiments
 
-See [Experiments](../experiments/README.md) for the fixed prompt set and model configuration. **exp-bayc-1** compares the deterministic graph to OpenRouter. **bayc-2** compares the same configured Qwen model through the local and OpenRouter backends on identical initial prompts.
+See [Experiments](../experiments/README.md) for the fixed prompt set and model configuration. **exp-bayc-1** compares the deterministic graph to OpenRouter. **exp-bayc-2** compares the same configured Qwen model through the local and OpenRouter backends on identical initial prompts.
 
 **Current status:** The graph cases and mocked routing ran locally. No OpenRouter inference or local A3B inference was performed in this environment. Live accuracy, latency, and cost remain unmeasured.

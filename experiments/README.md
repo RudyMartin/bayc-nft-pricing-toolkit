@@ -3,7 +3,7 @@
 | Experiment | Arms | Question |
 |---|---|---|
 | **exp-bayc-1** | Deterministic graph/Python and OpenRouter Qwen | Can Qwen route the trader's wording and preserve the graph's evidence, numbers, and cutoff? |
-| **bayc-2** | Local Qwen and OpenRouter Qwen, with graph reference answers for scoring | How do the two deployment paths differ on identical questions and evidence? |
+| **exp-bayc-2** | Local Qwen and OpenRouter Qwen, with graph reference answers for scoring | How do the two deployment paths differ on identical questions and evidence? |
 
 ## Set the models
 
@@ -22,10 +22,10 @@ The runner and the chat also accept `--openrouter-model` and `--local-model` ove
 ```bash
 python -m experiments.run_bayc exp-bayc-1 --baseline-only
 python -m experiments.run_bayc exp-bayc-1
-python -m experiments.run_bayc bayc-2
+python -m experiments.run_bayc exp-bayc-2
 ```
 
-The baseline-only command runs offline. The other two commands explicitly call OpenRouter and may incur charges. `bayc-2` sends the same initial classification messages to each backend and records hashes to verify the match. If the two classifiers choose different routes, the later messages may diverge. That divergence is part of the end-to-end result and is visible in the call hashes. The graph reference uses a canonical query for each trader prompt.
+The baseline-only command runs offline. The other two commands explicitly call OpenRouter and may incur charges. `exp-bayc-2` sends the same initial classification messages to each backend and records hashes to verify the match. If the two classifiers choose different routes, the later messages may diverge. That divergence is part of the end-to-end result and is visible in the call hashes. The graph reference uses a canonical query for each trader prompt.
 
 JSON reports under `output/experiments/` contain the answers, selected and reported model IDs where available, source snapshot hashes, wall-clock request times, usage returned by the provider, and basic checks for required and forbidden text. Exact graph agreement is useful but can miss equivalent wording. Review disagreements for incorrect routes, numbers, or cutoffs. Request failures are recorded separately from completed answers.
 

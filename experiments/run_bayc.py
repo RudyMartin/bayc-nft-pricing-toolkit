@@ -81,7 +81,7 @@ def run(args, snapshot, watchlist):
         if not args.baseline_only:
             arms["openrouter"] = {"model": args.openrouter_model, "key": args.openrouter_key,
                                   "post": post_json}
-        if args.exp == "bayc-2":
+        if args.exp == "exp-bayc-2":
             arms["local"] = {"model": args.local_model, "key": os.environ.get("LOCAL_LLM_API_KEY"),
                              "post": local_transport(args.local_url)}
         rows = []
@@ -94,7 +94,7 @@ def run(args, snapshot, watchlist):
                 result.update(diagnostics(result["answer"], expected, excluded))
                 result["exact_graph_match"] = result["answer"] == baseline["answer"]
                 results[name] = result
-            if args.exp == "bayc-2":
+            if args.exp == "exp-bayc-2":
                 external, internal = results["openrouter"], results["local"]
                 a = [call["prompt_sha256"] for call in external["calls"]]
                 b = [call["prompt_sha256"] for call in internal["calls"]]
@@ -118,7 +118,7 @@ def run(args, snapshot, watchlist):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("exp", choices=("exp-bayc-1", "bayc-2"))
+    parser.add_argument("exp", choices=("exp-bayc-1", "exp-bayc-2"))
     parser.add_argument("--snapshot", type=Path, default=Path("dec08_snapshot.json"))
     parser.add_argument("--watchlist", type=Path, default=Path("watchlist.json"))
     parser.add_argument("--openrouter-model", default=os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL)
@@ -127,8 +127,8 @@ def main():
     parser.add_argument("--baseline-only", action="store_true")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    if args.exp == "bayc-2" and (args.baseline_only or not args.local_model):
-        parser.error("bayc-2 requires a local model ID for the paired run")
+    if args.exp == "exp-bayc-2" and (args.baseline_only or not args.local_model):
+        parser.error("exp-bayc-2 requires a local model ID for the paired run")
     args.openrouter_key = None if args.baseline_only else openrouter_key()
     if not args.baseline_only and not args.openrouter_key:
         parser.error("An OpenRouter key is required for a live comparison")
