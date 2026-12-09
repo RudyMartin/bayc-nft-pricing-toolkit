@@ -59,17 +59,16 @@ def local_transport(base_url, post=post_json):
     endpoint = base_url.rstrip("/") + "/chat/completions"
 
     def send(_cloud_url, payload, key):
-        return post(endpoint, {**payload, "max_tokens": MAX_TOKENS}, key)
+        return post(endpoint, payload, key)
 
     return send
 
 
-MAX_TOKENS = 512          # acamar listener standard of service cap (local arm only)
-OPENROUTER_MAX_TOKENS = 4096  # reasoning models exhaust 512 before emitting content
+MAX_TOKENS = 512
 
 
-def chat(messages, *, key, model, post=post_json, max_tokens=OPENROUTER_MAX_TOKENS):
-    payload = {"model": model, "messages": messages, "max_tokens": max_tokens}
+def chat(messages, *, key, model, post=post_json):
+    payload = {"model": model, "messages": messages, "max_tokens": MAX_TOKENS}
     result = post(OPENROUTER_URL, payload, key)
     return result["choices"][0]["message"]["content"]
 
