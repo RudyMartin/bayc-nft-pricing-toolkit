@@ -202,6 +202,27 @@ python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Did #6452 resel
 python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Which apes are worth bidding on at 30 days?"
 ```
 
+### Configure models on your machine
+
+From the repository root, copy the example settings file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+On macOS or Linux, use `cp .env.example .env`. Edit `LOCAL_MODEL` to match the
+model ID advertised by your local server. The file also sets the OpenRouter
+model and local server URL. Chat and experiments read it automatically.
+Command-line flags take precedence over shell environment settings, which take
+precedence over `.env`. Use `--env-file path/to/settings.env` to select a different
+file. Keep API keys in `swarm_auth`; `.env` accepts only the three model settings.
+
+For a first run without model configuration or credentials:
+
+```bash
+python pricing_chat.py dec08_snapshot.json watchlist.json
+```
+
 The default chat runs the graph and pricing queries locally. To handle unmatched phrasing with a model, choose one optional backend:
 
 - **Local A3B:** Set `LOCAL_MODEL` to the model ID reported by your server and run with `--local-llm`. `LOCAL_LLM_BASE_URL` defaults to `http://127.0.0.1:8080/v1`. Provision `LOCAL_LLM_API_KEY` in swarm_auth only if your server requires one.

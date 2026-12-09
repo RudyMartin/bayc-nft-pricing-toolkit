@@ -7,15 +7,14 @@
 
 ## Set the models
 
-Set the two model IDs independently. These PowerShell examples use the OpenRouter default and a placeholder for the local server's advertised ID.
+Copy [`.env.example`](../.env.example) to `.env` at the repository root
+(`Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in Bash).
+Edit `LOCAL_MODEL` to the server's actual ID. The runner reads this file and
+accepts `--env-file` for a different configuration. Shell variables override
+values in the file, and `--openrouter-model`, `--local-model`, and `--local-url`
+take precedence over both. Store API keys through `swarm_auth`.
 
-```powershell
-$env:OPENROUTER_MODEL = 'qwen/qwen3.6-35b-a3b'
-$env:LOCAL_MODEL = '<server ID for Qwen3.6-35B-A3B>'
-$env:LOCAL_LLM_BASE_URL = 'http://127.0.0.1:8080/v1'
-```
-
-The runner and the chat also accept `--openrouter-model` and `--local-model` overrides. For a same-model comparison, verify that the local alias actually serves **Qwen3.6-35B-A3B**. Record the local checkpoint revision, quantization, and serving settings alongside the results. A matching family name does not establish identical weights or runtime settings.
+For a same-model comparison, verify that the local alias actually serves **Qwen3.6-35B-A3B**. Record the local checkpoint revision, quantization, and serving settings alongside the results. A matching family name does not establish identical weights or runtime settings.
 
 ## Run from the repository root
 

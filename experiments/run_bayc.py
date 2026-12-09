@@ -3,12 +3,12 @@ import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 from time import monotonic
 from types import SimpleNamespace
 
 from bayc import analyze
+from developer_config import load_settings
 from llm_chat import (DEFAULT_LOCAL_URL, DEFAULT_MODEL, llm_reply, local_llm_key,
                       local_transport, openrouter_key, post_json)
 from pricing_chat import answer
@@ -121,12 +121,20 @@ def main():
     parser.add_argument("exp", choices=("exp-bayc-1", "exp-bayc-2"))
     parser.add_argument("--snapshot", type=Path, default=Path("dec08_snapshot.json"))
     parser.add_argument("--watchlist", type=Path, default=Path("watchlist.json"))
-    parser.add_argument("--openrouter-model", default=os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL)
-    parser.add_argument("--local-model", default=os.environ.get("LOCAL_MODEL"))
-    parser.add_argument("--local-url", default=os.environ.get("LOCAL_LLM_BASE_URL", DEFAULT_LOCAL_URL))
+    parser.add_argument("--openrouter-model", help="override the configured OpenRouter model")
+    parser.add_argument("--local-model", help="override the configured local model")
+    parser.add_argument("--local-url", help="override the configured local server")
     parser.add_argument("--baseline-only", action="store_true")
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--env-file", type=Path, help="non-secret model settings (default: .env)")
     args = parser.parse_args()
+    try:
+        settings = load_settings(args.env_file)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    args.openrouter_model = args.openrouter_model or settings.get("OPENROUTER_MODEL", DEFAULT_MODEL)
+    args.local_model = args.local_model or settings.get("LOCAL_MODEL")
+    args.local_url = args.local_url or settings.get("LOCAL_LLM_BASE_URL", DEFAULT_LOCAL_URL)
     if args.exp == "exp-bayc-2" and (args.baseline_only or not args.local_model):
         parser.error("exp-bayc-2 requires a local model ID for the paired run")
     args.openrouter_key = None if args.baseline_only else openrouter_key()

@@ -1,7 +1,6 @@
 """Local BAYC pricing assistant for common pricing, bid and resale questions."""
 import argparse
 import json
-import os
 import re
 from datetime import date
 from pathlib import Path
@@ -10,6 +9,7 @@ from types import SimpleNamespace
 
 from bayc import analyze
 from live_data import archive, opensea_key, refresh
+from developer_config import load_settings
 from llm_chat import (DEFAULT_LOCAL_URL, DEFAULT_MODEL, llm_reply, local_llm_key,
                       local_transport, openrouter_key, post_json)
 from pricing_graph import batch_resales, connect, render_token, token_sales, trait_comps
@@ -141,8 +141,13 @@ def main():
     llm.add_argument("--local-llm", action="store_true", help="use a local OpenAI-compatible model")
     p.add_argument("--openrouter-model", help="override OPENROUTER_MODEL with --llm")
     p.add_argument("--local-model", help="override LOCAL_MODEL with --local-llm")
+    p.add_argument("--env-file", type=Path, help="non-secret model settings (default: .env)")
     p.add_argument("--ask")
     args=p.parse_args()
+    try:
+        settings = load_settings(args.env_file)
+    except (ValueError, OSError) as exc:
+        p.error(str(exc))
     if args.openrouter_model and not args.llm or args.local_model and not args.local_llm:
         p.error("Use --openrouter-model with --llm and --local-model with --local-llm.")
     base=json.loads(args.snapshot.read_text(encoding="utf-8"))
@@ -162,18 +167,18 @@ def main():
     llm_model = None
     llm_post = post_json
     if args.local_llm:
-        llm_model = args.local_model or os.environ.get("LOCAL_MODEL")
+        llm_model = args.local_model or settings.get("LOCAL_MODEL")
         if not llm_model:
             p.error("--local-llm requires --local-model or LOCAL_MODEL to match the server's model name")
         try:
-            llm_post = local_transport(os.environ.get("LOCAL_LLM_BASE_URL", DEFAULT_LOCAL_URL))
+            llm_post = local_transport(settings.get("LOCAL_LLM_BASE_URL", DEFAULT_LOCAL_URL))
         except ValueError as exc:
             p.error(str(exc))
         llm_key = local_llm_key()
     elif args.llm:
         llm_key = openrouter_key()
         if llm_key:
-            llm_model = args.openrouter_model or os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL
+            llm_model = args.openrouter_model or settings.get("OPENROUTER_MODEL") or DEFAULT_MODEL
         else:
             print("OPENROUTER_API_KEY not found; running without the LLM.")
     db = None
