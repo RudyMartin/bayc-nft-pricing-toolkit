@@ -202,26 +202,35 @@ python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Did #6452 resel
 python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Which apes are worth bidding on at 30 days?"
 ```
 
-### Configure models on your machine
+### Start on Windows, macOS, or Linux
 
-From the repository root, copy the example settings file:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-On macOS or Linux, use `cp .env.example .env`. Edit `LOCAL_MODEL` to match the
-model ID advertised by your local server. The file also sets the OpenRouter
-model and local server URL. Chat and experiments read it automatically.
-Command-line flags take precedence over shell environment settings, which take
-precedence over `.env`. Use `--env-file path/to/settings.env` to select a different
-file. Keep API keys in `swarm_auth`; `.env` accepts only the three model settings.
-
-For a first run without model configuration or credentials:
+From the repository root, run these Python commands on any OS:
 
 ```bash
+python config.py
 python pricing_chat.py dec08_snapshot.json watchlist.json
+python -m experiments.run_bayc exp-bayc-1 --baseline-only
 ```
+
+Use `python3` if that is how Python is installed on your system, or `py -3` on
+Windows. The chat and experiment runner load [`config.py`](config.py) at startup.
+Running it directly displays the resolved model settings and the names of the
+optional credentials. The graph-only commands above work without credentials.
+
+For local inference, set `LOCAL_MODEL` in `config.py` to the exact ID advertised
+by your server. To keep your edits outside tracked files, optionally copy
+[`.env.example`](.env.example) to the ignored `.env` file:
+
+| Shell | Command |
+|---|---|
+| Windows PowerShell | `Copy-Item .env.example .env` |
+| Windows Command Prompt | `copy .env.example .env` |
+| macOS or Linux | `cp .env.example .env` |
+
+Precedence is CLI flags, shell variables, `.env`, then `config.py` defaults.
+Use `--env-file path/to/settings.env` to select another settings file on any OS.
+API keys are resolved through `swarm_auth` and their values aren't printed or
+read from either settings file.
 
 The default chat runs the graph and pricing queries locally. To handle unmatched phrasing with a model, choose one optional backend:
 

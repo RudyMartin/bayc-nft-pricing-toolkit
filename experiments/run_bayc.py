@@ -8,7 +8,7 @@ from time import monotonic
 from types import SimpleNamespace
 
 from bayc import analyze
-from developer_config import load_settings
+from config import load_settings
 from llm_chat import (DEFAULT_LOCAL_URL, DEFAULT_MODEL, llm_reply, local_llm_key,
                       local_transport, openrouter_key, post_json)
 from pricing_chat import answer

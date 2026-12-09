@@ -10,9 +10,9 @@ from datetime import date
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from config import LOCAL_LLM_BASE_URL as DEFAULT_LOCAL_URL, OPENROUTER_MODEL as DEFAULT_MODEL
+
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-DEFAULT_MODEL = "qwen/qwen3.6-35b-a3b"
-DEFAULT_LOCAL_URL = "http://127.0.0.1:8080/v1"
 
 INTENTS = ("bid_screen", "screen", "comps", "resales", "token_sales", "graph", "freeform")
 

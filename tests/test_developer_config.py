@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from developer_config import load_settings
+from config import load_settings
 
 
 class DeveloperConfigChecks(unittest.TestCase):
@@ -16,7 +16,8 @@ class DeveloperConfigChecks(unittest.TestCase):
             path.write_text('# Local settings\nLOCAL_MODEL="file-model"\n'
                             'OPENROUTER_MODEL=qwen/qwen3.6-35b-a3b\n', encoding="utf-8")
             self.assertEqual(load_settings(path), {
-                "LOCAL_MODEL": "shell-model", "OPENROUTER_MODEL": "qwen/qwen3.6-35b-a3b"
+                "LOCAL_MODEL": "shell-model", "OPENROUTER_MODEL": "qwen/qwen3.6-35b-a3b",
+                "LOCAL_LLM_BASE_URL": "http://127.0.0.1:8080/v1"
             })
             self.assertNotIn("OPENROUTER_MODEL", os.environ)
 
