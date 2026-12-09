@@ -124,7 +124,7 @@ The pricing chat starts in **Static** mode by default. It uses the bundled snaps
 python pricing_chat.py dec08_snapshot.json watchlist.json --mode refresh
 ```
 
-Coinbase ETH/USD can refresh without an OpenSea key. For OpenSea, set `OPENSEA_API_KEY` in your local environment before running the command. The application reads the key from the environment and does not include it in archives. It queries the collection floor, first page of best listings, up to five pages of sales in the last 48 hours, and the best item offer for each watchlist token. This is an on-demand snapshot. It does not subscribe to the Stream API or reconstruct missing pre-fill events.
+Coinbase ETH/USD can refresh without an OpenSea key. For OpenSea, provision `OPENSEA_API_KEY` in swarm_auth before running the command. The application reads the key through swarm_auth only and does not include it in archives. It queries the collection floor, first page of best listings, up to five pages of sales in the last 48 hours, and the best item offer for each watchlist token. This is an on-demand snapshot. It does not subscribe to the Stream API or reconstruct missing pre-fill events.
 
 Two self-serve ways to get a key:
 
@@ -204,8 +204,8 @@ python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Which apes are 
 
 The default chat runs the graph and pricing queries locally. To handle unmatched phrasing with a model, choose one optional backend:
 
-- **Local A3B:** Set `LOCAL_MODEL` to the model ID reported by your server and run with `--local-llm`. `LOCAL_LLM_BASE_URL` defaults to `http://127.0.0.1:8080/v1`. Set `LOCAL_LLM_API_KEY` only if your server requires one.
-- **OpenRouter:** Run with `--llm` and configure `OPENROUTER_API_KEY` through swarm_auth or the environment. The default is `qwen/qwen3.6-35b-a3b`; override it with `OPENROUTER_MODEL`. A missing key leaves the deterministic chat active.
+- **Local A3B:** Set `LOCAL_MODEL` to the model ID reported by your server and run with `--local-llm`. `LOCAL_LLM_BASE_URL` defaults to `http://127.0.0.1:8080/v1`. Provision `LOCAL_LLM_API_KEY` in swarm_auth only if your server requires one.
+- **OpenRouter:** Run with `--llm` and configure `OPENROUTER_API_KEY` through swarm_auth. The default is `qwen/qwen3.6-35b-a3b`; override it with `OPENROUTER_MODEL`. A missing key leaves the deterministic chat active.
 
 ```bash
 python pricing_chat.py dec08_snapshot.json watchlist.json --local-llm

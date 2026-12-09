@@ -5,7 +5,6 @@ intent, or answer freeform using only tool/query results as context. The
 network is only used when the caller explicitly enables a backend.
 """
 import json
-import os
 import re
 from datetime import date
 from urllib.parse import urlsplit
@@ -18,15 +17,23 @@ DEFAULT_LOCAL_URL = "http://127.0.0.1:8080/v1"
 INTENTS = ("bid_screen", "screen", "comps", "resales", "token_sales", "graph", "freeform")
 
 
-def openrouter_key():
-    """Return the OpenRouter key from swarm_auth or the environment."""
+def _credential(name):
+    """Resolve an API key via swarm_auth only. Raw environment reads are not allowed (P18)."""
     try:
         from swarm_auth import get_credential
-
-        key = get_credential("OPENROUTER_API_KEY")
+        return get_credential(name) or None
     except Exception:
-        key = None
-    return key or os.environ.get("OPENROUTER_API_KEY") or None
+        return None
+
+
+def openrouter_key():
+    """Return the OpenRouter key via swarm_auth, else None."""
+    return _credential("OPENROUTER_API_KEY")
+
+
+def local_llm_key():
+    """Return the local endpoint key via swarm_auth, else None (acamar needs none)."""
+    return _credential("LOCAL_LLM_API_KEY")
 
 
 def post_json(url, payload, key):

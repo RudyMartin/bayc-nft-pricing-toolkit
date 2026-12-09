@@ -9,8 +9,8 @@ from time import monotonic
 from types import SimpleNamespace
 
 from bayc import analyze
-from llm_chat import (DEFAULT_LOCAL_URL, DEFAULT_MODEL, llm_reply, local_transport,
-                      openrouter_key, post_json)
+from llm_chat import (DEFAULT_LOCAL_URL, DEFAULT_MODEL, llm_reply, local_llm_key,
+                      local_transport, openrouter_key, post_json)
 from pricing_chat import answer
 from pricing_graph import connect
 
@@ -82,7 +82,7 @@ def run(args, snapshot, watchlist):
             arms["openrouter"] = {"model": args.openrouter_model, "key": args.openrouter_key,
                                   "post": post_json}
         if args.exp == "exp-bayc-2":
-            arms["local"] = {"model": args.local_model, "key": os.environ.get("LOCAL_LLM_API_KEY"),
+            arms["local"] = {"model": args.local_model, "key": local_llm_key(),
                              "post": local_transport(args.local_url)}
         rows = []
         for case, question, canonical, expected, excluded in CASES:

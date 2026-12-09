@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, DecimalException
 import json
 from math import isfinite
-import os
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -226,11 +225,9 @@ def archive(folder, snapshot, config):
 
 
 def opensea_key():
-    """Return the OpenSea key from swarm_auth or the environment."""
+    """Return the OpenSea key via swarm_auth, else None."""
     try:
         from swarm_auth import get_credential
-
-        key = get_credential("OPENSEA_API_KEY")
+        return get_credential("OPENSEA_API_KEY") or None
     except Exception:
-        key = None
-    return key or os.environ.get("OPENSEA_API_KEY") or None
+        return None

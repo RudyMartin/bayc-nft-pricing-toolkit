@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 from bayc import analyze
 from live_data import archive, opensea_key, refresh
-from llm_chat import (DEFAULT_LOCAL_URL, DEFAULT_MODEL, llm_reply, local_transport,
-                      openrouter_key, post_json)
+from llm_chat import (DEFAULT_LOCAL_URL, DEFAULT_MODEL, llm_reply, local_llm_key,
+                      local_transport, openrouter_key, post_json)
 from pricing_graph import batch_resales, connect, render_token, token_sales, trait_comps
 
 HELP = """Try:
@@ -169,7 +169,7 @@ def main():
             llm_post = local_transport(os.environ.get("LOCAL_LLM_BASE_URL", DEFAULT_LOCAL_URL))
         except ValueError as exc:
             p.error(str(exc))
-        llm_key = os.environ.get("LOCAL_LLM_API_KEY")
+        llm_key = local_llm_key()
     elif args.llm:
         llm_key = openrouter_key()
         if llm_key:

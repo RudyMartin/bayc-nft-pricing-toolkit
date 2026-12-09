@@ -18,18 +18,24 @@ def responder_text(payload):
 
 
 class KeyChecks(unittest.TestCase):
-    def test_missing_swarm_key_falls_back_to_environment(self):
+    def test_swarm_key_wins(self):
+        lookup = Mock(return_value="swarm-fixture")
+        with patch.dict(sys.modules, {"swarm_auth": SimpleNamespace(get_credential=lookup)}):
+            with patch.dict(os.environ, {"OPENROUTER_API_KEY": "environment-fixture"}):
+                self.assertEqual(openrouter_key(), "swarm-fixture")
+        lookup.assert_called_once_with("OPENROUTER_API_KEY")
+
+    def test_missing_swarm_key_returns_none_without_reading_environment(self):
         lookup = Mock(return_value=None)
         with patch.dict(sys.modules, {"swarm_auth": SimpleNamespace(get_credential=lookup)}):
             with patch.dict(os.environ, {"OPENROUTER_API_KEY": "environment-fixture"}):
-                self.assertEqual(openrouter_key(), "environment-fixture")
-        lookup.assert_called_once_with("OPENROUTER_API_KEY")
+                self.assertIsNone(openrouter_key())
 
-    def test_swarm_lookup_error_falls_back_to_environment(self):
+    def test_swarm_lookup_error_returns_none_without_reading_environment(self):
         lookup = Mock(side_effect=RuntimeError("provider down"))
         with patch.dict(sys.modules, {"swarm_auth": SimpleNamespace(get_credential=lookup)}):
             with patch.dict(os.environ, {"OPENROUTER_API_KEY": "environment-fixture"}):
-                self.assertEqual(openrouter_key(), "environment-fixture")
+                self.assertIsNone(openrouter_key())
 
 
 class ChatChecks(unittest.TestCase):

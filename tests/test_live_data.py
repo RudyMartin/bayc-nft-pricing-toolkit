@@ -20,19 +20,24 @@ SELLER = "0x" + "2" * 40
 
 
 class CredentialChecks(unittest.TestCase):
-    def test_missing_swarm_key_falls_back_to_environment(self):
+    def test_swarm_key_wins(self):
+        lookup = Mock(return_value="swarm-fixture")
+        with patch.dict(sys.modules, {"swarm_auth": SimpleNamespace(get_credential=lookup)}):
+            with patch.dict(os.environ, {"OPENSEA_API_KEY": "environment-fixture"}):
+                self.assertEqual(opensea_key(), "swarm-fixture")
+        lookup.assert_called_once_with("OPENSEA_API_KEY")
+
+    def test_missing_swarm_key_returns_none_without_reading_environment(self):
         lookup = Mock(return_value=None)
         with patch.dict(sys.modules, {"swarm_auth": SimpleNamespace(get_credential=lookup)}):
             with patch.dict(os.environ, {"OPENSEA_API_KEY": "environment-fixture"}):
-                self.assertEqual(opensea_key(), "environment-fixture")
-        lookup.assert_called_once_with("OPENSEA_API_KEY")
+                self.assertIsNone(opensea_key())
 
-    def test_swarm_lookup_error_falls_back_to_environment(self):
+    def test_swarm_lookup_error_returns_none_without_reading_environment(self):
         lookup = Mock(side_effect=RuntimeError("credential provider unavailable"))
         with patch.dict(sys.modules, {"swarm_auth": SimpleNamespace(get_credential=lookup)}):
             with patch.dict(os.environ, {"OPENSEA_API_KEY": "environment-fixture"}):
-                self.assertEqual(opensea_key(), "environment-fixture")
-        lookup.assert_called_once_with("OPENSEA_API_KEY")
+                self.assertIsNone(opensea_key())
 
 
 class RefreshChecks(unittest.TestCase):
