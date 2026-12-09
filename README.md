@@ -10,6 +10,7 @@ A Python research toolkit for Bored Ape Yacht Club sales, listing comps and ETH/
 | T3 Lot Scouts | [Batch trades and item selection](charts/BAYC_T3_Lot_Scouts.png) |
 | T4 Value Predictors | [Fair-value ranges and ask premiums](charts/BAYC_T4_Value_Predictors.png) |
 | USD holding periods | [30/60/90/180-day scenarios](charts/eth_usd_hold_scenarios.png) · [Maximum bids by ape and horizon](charts/downside_bid_caps.csv) |
+| Dec. 3 order backfill | [Seaport order matches and OpenSea API coverage](research/bayc-2026-12-03-order-backfill.md) |
 
 
 ## Chart previews
