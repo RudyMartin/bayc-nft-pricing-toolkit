@@ -24,3 +24,25 @@ See [Experiments](../experiments/README.md) for the fixed prompt set and model c
 - **exp-bayc-2** (`qwen4-35b-a3b-ud-q4km` local vs `qwen/qwen4-35b-a3b` OpenRouter): all 4 cases `first_prompt_match` and `exact_answer_match`, `checks_passed` on both arms — the local UD Q4_K_M build behaves identically to the cloud model on this task. Report: `output/experiments/merged-exp2-qwen4.json`.
 
 Caveat: `max_tokens` ≤ 512 starves reasoning-heavy models — Qwen3.6 exhausted the cap on reasoning and returned empty answers before the cap was scoped to the local arm only (PR #7).
+
+## Local backend configuration
+
+| Setting | Value |
+|---|---|
+| Served model ID | `qwen4-35b-a3b-ud-q4km` (Qwen4-35B-A3B MoE, 56.4B total / ~3B active) |
+| Format | GGUF, Unsloth Dynamic Q4_K-M, 35.2 GB |
+| Server | llama.cpp llama-listener b13019, MTP speculative decoding on |
+| Serving context | 8,192 tokens (model trained to 1M) |
+| Endpoint | `http://192.168.50.15:8080/v1`, keyless, LAN-restricted |
+| Usage rules | `max_tokens` ≤ 512, 60 s timeout, ≤ 1 retry |
+| Toolkit wiring | `local_transport()` in `llm_chat.py`; key via `local_llm_key()` → swarm_auth (None here — the endpoint needs none) |
+| Toolkit overrides | `--local-model`, `--local-url` flags or `LOCAL_MODEL` / `LOCAL_LLM_BASE_URL` in `config.py` / `--env-file` |
+
+## Observed speed (exp-bayc-2, 4 calls per arm)
+
+Per-call completion_tokens / elapsed (includes prompt eval and TTFT):
+
+- Local (acamar): 34.3–46.5 tok/s, ~41 avg
+- OpenRouter: 26.8–189.2 tok/s, highly variable across providers
+
+**Comparison to rxp-0014 (NEX-202):** their `listener-bench` measured 48.9 tok/s generation without MTP and 53–75 tok/s with MTP on the same model. Our ~41 tok/s sits below that range because our metric folds ~1,100-token prompt processing and network hop into elapsed, and n=4 is small — not evidence of a regression. For a like-for-like number, run their `cases/rxp-0014` bench, not this experiment.
