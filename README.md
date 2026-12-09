@@ -186,3 +186,31 @@ flowchart TD
     A --> S0["Dec 03 16:16 UTC · 5.730 ETH · 10-ape batch"]
     S0 --> S1["Dec 03 18:55 UTC · 6.450 ETH"]
 ```
+
+## Bitemporal graph replay
+
+Use two UTC cutoffs to distinguish market time from knowledge time. `--valid-at`
+is the latest sale time to include. `--known-at` is the latest capture time
+the replay can read. Both accept full ISO timestamps with a timezone. Repeat
+`--archive` to include saved refresh snapshots.
+
+```bash
+python pricing_graph.py dec08_snapshot.json --valid-at 2026-12-03T17:00:00Z --known-at 2026-12-09T00:00:00Z edges 6452
+```
+
+This shows the 16:16 UTC batch fill for #6452 but excludes its 18:55 UTC resale.
+Set `--known-at` to December 3 and neither sale is visible from the bundled data.
+The original bundle lacks an exact capture time, so the replay conservatively
+assigns it the end of its labeled UTC date. This is a benchmark convention, not
+evidence that the sale was known to the toolkit on December 3.
+
+- Sale edges expose the event time (`valid_at`), first captured time (`known_at`),
+  and current version's capture time (`version_known_at`). Corrections with the
+  same trade ID only take effect after the correcting capture.
+- `listings TOKEN` shows the latest eligible listing observation. A failed refresh
+  does not replace that observation. Orders returned from the first page are a
+  partial view, and an omitted order does not imply cancellation or expiry.
+- Trait metadata remains descriptive context from the eligible base snapshot.
+  USD conversions are omitted from bitemporal results until FX capture
+  provenance is modeled. Running the original queries without the two time
+  switches keeps their existing behavior.
