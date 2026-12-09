@@ -1,6 +1,7 @@
 """Local BAYC pricing assistant for common pricing, bid and resale questions."""
 import argparse
 import json
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -9,6 +10,7 @@ from types import SimpleNamespace
 
 from bayc import analyze
 from live_data import archive, opensea_key, refresh
+from llm_chat import DEFAULT_MODEL, llm_reply, openrouter_key
 from pricing_graph import batch_resales, connect, render_token, token_sales, trait_comps
 
 HELP = """Try:
@@ -133,6 +135,7 @@ def main():
     p.add_argument("watchlist",type=Path,nargs="?")
     p.add_argument("--mode",choices=("static","refresh"),default="static")
     p.add_argument("--archive-dir",type=Path,default=Path("output/snapshots"))
+    p.add_argument("--llm",action="store_true",help="route unmatched questions through OpenRouter")
     p.add_argument("--ask")
     args=p.parse_args()
     base=json.loads(args.snapshot.read_text(encoding="utf-8"))
@@ -148,6 +151,10 @@ def main():
         replay = False
     model=SimpleNamespace(fee=.02,gas=.01,hurdle=.05,rare_count=250,downside=-.10,upside=.10,
                           monthly=[-.10,0,.10],fx_token="4113",entry=None,exit=None)
+    llm_key = openrouter_key() if args.llm else None
+    llm_model = os.environ.get("OPENROUTER_MODEL", DEFAULT_MODEL)
+    if args.llm and not llm_key:
+        print("OPENROUTER_API_KEY not found; running without the LLM.")
     db = None
 
     def load_state(mode):
@@ -169,9 +176,18 @@ def main():
             db.close()
         db, report = new_db, new_report
         banner = data_status(snapshot, replay=replay)
+        if llm_key:
+            banner += f" · LLM {llm_model}"
 
     def reply(question):
         result = answer(question, db, report)
+        if result == HELP and llm_key:
+            traits = [r[0] for r in db.execute("SELECT DISTINCT label FROM supply")]
+            routed = llm_reply(question, db, report, traits,
+                               lambda phrase: answer(phrase, db, report),
+                               key=llm_key, model=llm_model)
+            if routed:
+                result = routed
         if banner.startswith("Data: Static"):
             return result
         return f"{banner}\n\n{result}"

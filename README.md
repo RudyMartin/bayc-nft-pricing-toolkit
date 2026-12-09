@@ -202,6 +202,8 @@ python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Did #6452 resel
 python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Which apes are worth bidding on at 30 days?"
 ```
 
+Pass `--llm` to route questions the rule matcher cannot answer through OpenRouter. The model first maps the question onto an existing screen; if none fits, it answers from the same query results only, so prices stay grounded in the snapshot. Set `OPENROUTER_API_KEY` (resolved through swarm_auth when present, else the environment); `OPENROUTER_MODEL` overrides the default `deepseek/deepseek-v4-pro`. Without a key the chat stays rule-based and makes no network calls.
+
 The graph joins the same inputs in an in-memory SQLite database. Its `edges` view exposes links between apes, traits, sales, transactions and wallets. Historical comp and resale queries apply an inclusive UTC date cutoff to sales. Trait labels come from the snapshot. USD estimates for individual fills use the previous UTC close, which avoids using a close that was unavailable at the trade time. Pricing and bid answers use the dated watchlist rather than replaying its estimates at historical dates.
 
 ```bash
