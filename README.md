@@ -3,6 +3,7 @@
 [![License: CC0-1.0](https://img.shields.io/badge/License-CC0--1.0-lightgrey.svg)](https://creativecommons.org/publicdomain/zero/1.0/)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![X: @realrudymartin](https://img.shields.io/badge/X-%40realrudymartin-000000?logo=x)](https://x.com/realrudymartin)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-rudymartin-0A66C2?logo=linkedin)](https://www.linkedin.com/in/rudymartin/)
 
 A Python research toolkit for Bored Ape Yacht Club sales, listing comps and ETH/USD exposure. The included research snapshot is dated Dec. 8, 2026. It covers 90 days of sales and an observed subset of OpenSea listings.
 
