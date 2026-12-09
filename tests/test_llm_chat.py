@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from llm_chat import (DEFAULT_MODEL, canonical, chat, classify, context_for,
-                      llm_reply, openrouter_key)
+                      llm_reply, local_transport, openrouter_key)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,6 +44,16 @@ class ChatChecks(unittest.TestCase):
         self.assertEqual(captured["key"], "k")
         self.assertEqual(captured["payload"]["model"], DEFAULT_MODEL)
         self.assertEqual(captured["payload"]["messages"][0]["content"], "hi")
+
+
+    def test_default_and_local_transport(self):
+        self.assertEqual(DEFAULT_MODEL, "qwen/qwen3.6-35b-a3b")
+        post = Mock(return_value=responder_text("local"))
+        messages = [{"role": "user", "content": "hi"}]
+        self.assertEqual(chat(messages, key=None, model="local-a3b",
+                              post=local_transport("http://localhost:8080/v1/", post)), "local")
+        post.assert_called_once_with("http://localhost:8080/v1/chat/completions",
+                                     {"model": "local-a3b", "messages": messages}, None)
 
 
 class ClassifyChecks(unittest.TestCase):
@@ -103,6 +113,17 @@ class ReplyChecks(unittest.TestCase):
         self.assertEqual(seen, ["graph for #6452"])
         post.assert_called_once()
 
+    def test_graph_and_mock_model_routes_preserve_historical_cutoff(self):
+        from pricing_chat import answer
+        report = {**self.report, "t4": []}
+        direct = answer("graph for #6452 through 2026-12-02", self.db, report)
+        post = Mock(return_value=responder_text('{"intent":"graph","token":"6452"}'))
+        result = llm_reply("Illustrate token 6452 through 2026-12-02", self.db, report, [],
+                           lambda phrase: answer(phrase, self.db, report),
+                           key=None, model=DEFAULT_MODEL, post=post)
+        self.assertEqual(result, direct)
+        self.assertNotIn("6.450 ETH", result)
+
     def test_freeform_gets_grounded_context(self):
         calls = []
 
@@ -141,6 +162,20 @@ class ContextChecks(unittest.TestCase):
         self.assertTrue(ctx["token_sales"])
         self.assertIn("batch_resales", ctx)
         self.assertEqual(ctx["watchlist"][0]["token"], "4113")
+
+
+    def test_historical_freeform_context_excludes_later_facts(self):
+        from pricing_graph import connect
+        snapshot = json.loads((ROOT / "dec08_snapshot.json").read_text())
+        db = connect(snapshot)
+        self.addCleanup(db.close)
+        report = {"as_of": "2026-12-08",
+                  "market": [{"date": "2026-12-08"}], "t4": [{"token": "6452"}]}
+        ctx = context_for("batch history", db, report, {"token": "6452", "cutoff": "2026-12-02"})
+        self.assertEqual(ctx["recent_market"], [])
+        self.assertEqual(ctx["watchlist"], [])
+        self.assertEqual(ctx["token_sales"], [])
+        self.assertEqual(ctx["batch_resales"], [])
 
 
 if __name__ == "__main__":

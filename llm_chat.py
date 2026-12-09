@@ -1,15 +1,19 @@
-"""Optional OpenRouter-backed answering for pricing_chat.
+"""Optional local or OpenRouter-backed answering for pricing_chat.
 
 Two roles: classify an unmatched question into an existing deterministic
 intent, or answer freeform using only tool/query results as context. The
-network is never touched unless --llm is passed and a key resolves.
+network is only used when the caller explicitly enables a backend.
 """
 import json
 import os
+import re
+from datetime import date
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-DEFAULT_MODEL = "deepseek/deepseek-v4-pro"
+DEFAULT_MODEL = "qwen/qwen3.6-35b-a3b"
+DEFAULT_LOCAL_URL = "http://127.0.0.1:8080/v1"
 
 INTENTS = ("bid_screen", "screen", "comps", "resales", "token_sales", "graph", "freeform")
 
@@ -27,19 +31,30 @@ def openrouter_key():
 
 def post_json(url, payload, key):
     body = json.dumps(payload).encode()
-    request = Request(
-        url,
-        data=body,
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "User-Agent": "BAYC-Pricing-Toolkit/1.0",
-        },
-        method="POST",
-    )
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "BAYC-Pricing-Toolkit/1.0",
+    }
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    request = Request(url, data=body, headers=headers, method="POST")
     with urlopen(request, timeout=30) as response:
         return json.load(response)
+
+
+def local_transport(base_url, post=post_json):
+    """Adapt the common chat transport to a local OpenAI-compatible endpoint."""
+    parsed = urlsplit(base_url)
+    if (parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username
+            or parsed.password or parsed.query or parsed.fragment):
+        raise ValueError("LOCAL_LLM_BASE_URL must be an HTTP(S) base URL without credentials")
+    endpoint = base_url.rstrip("/") + "/chat/completions"
+
+    def send(_cloud_url, payload, key):
+        return post(endpoint, payload, key)
+
+    return send
 
 
 def chat(messages, *, key, model, post=post_json):
@@ -87,20 +102,21 @@ def canonical(slots):
     """Rebuild a classified question in the phrasing the rule matcher already handles."""
     intent, token, trait = slots.get("intent"), slots.get("token"), slots.get("trait")
     cutoff, days = slots.get("cutoff"), slots.get("days") or 30
+    suffix = f" through {cutoff}" if cutoff else ""
     if intent == "bid_screen" and token:
-        return f"What's my max bid on #{token} at {days} days?"
+        return f"What's my max bid on #{token} at {days} days?{suffix}"
     if intent == "screen":
-        return f"Which apes are worth bidding on at {days} days?"
+        return f"Which apes are worth bidding on at {days} days?{suffix}"
     if intent == "comps" and trait:
-        return f"Show me {trait} comps" + (f" through {cutoff}" if cutoff else "")
+        return f"Show me {trait} comps" + suffix
     if intent == "resales":
         if token:
-            return f"Did #{token} resell within seven days of a batch?"
-        return f"resales {trait}" if trait else "batch resales"
+            return f"Did #{token} resell within seven days of a batch?{suffix}"
+        return (f"resales {trait}" if trait else "batch resales") + suffix
     if intent == "graph" and token:
-        return f"graph for #{token}"
+        return f"graph for #{token}{suffix}"
     if intent == "token_sales" and token:
-        return f"#{token}"
+        return f"#{token}{suffix}"
     return None
 
 
@@ -114,24 +130,25 @@ def context_for(question, db, report, slots):
     from pricing_graph import batch_resales, token_sales, trait_comps
 
     as_of = report["as_of"]
-    cutoff = slots.get("cutoff") or as_of
+    cutoff = min(date.fromisoformat(slots["cutoff"]).isoformat(), as_of) if slots.get("cutoff") else as_of
     ctx = {
         "as_of": as_of,
+        "sales_through": cutoff,
         "recent_market": [
             {k: d[k] for k in ("date", "floor", "median", "volume", "sale_count")}
-            for d in report["market"][-5:]
+            for d in [row for row in report["market"] if row["date"] <= cutoff][-5:]
         ],
         "watchlist": [
             {k: r[k] for k in ("token", "value", "ask", "low", "high", "test_listing", "classification")}
-            for r in report["t4"]
+            for r in report["t4"] if cutoff == as_of
         ],
     }
     if slots.get("trait"):
-        ctx["trait_comps"] = trait_comps(db, slots["trait"], cutoff, 8, slots.get("token"))
+        ctx["trait_comps"] = [dict(row) for row in trait_comps(db, slots["trait"], cutoff, 8, slots.get("token"))]
     if slots.get("token"):
-        ctx["token_sales"] = token_sales(db, slots["token"], cutoff, 5)
+        ctx["token_sales"] = [dict(row) for row in token_sales(db, slots["token"], cutoff, 5)]
     if any(w in question.casefold() for w in ("batch", "resell", "resold", "flip")):
-        ctx["batch_resales"] = batch_resales(db, cutoff, slots.get("trait"), slots.get("token"), 5)
+        ctx["batch_resales"] = [dict(row) for row in batch_resales(db, cutoff, slots.get("trait"), slots.get("token"), 5)]
     return ctx
 
 
@@ -139,7 +156,7 @@ def freeform(question, db, report, slots, *, key, model, post=post_json):
     ctx = context_for(question, db, report, slots)
     messages = [
         {"role": "system", "content": FREEFORM_SYSTEM},
-        {"role": "user", "content": f"CONTEXT = {json.dumps(ctx, default=str)}\nQUESTION = {question}"},
+        {"role": "user", "content": f"CONTEXT = {json.dumps(ctx)}\nQUESTION = {question}"},
     ]
     return chat(messages, key=key, model=model, post=post)
 
@@ -148,6 +165,10 @@ def llm_reply(question, db, report, traits, responder, *, key, model, post=post_
     """Hybrid fallback: classify to a known intent, else grounded freeform. None on failure."""
     try:
         slots = classify(question, traits, key=key, model=model, post=post)
+        # Preserve an explicit calendar cutoff even if the model omits it.
+        cutoff = re.search(r"\b\d{4}-\d{2}-\d{2}\b", question)
+        if cutoff:
+            slots["cutoff"] = date.fromisoformat(cutoff[0]).isoformat()
         phrase = canonical(slots)
         if phrase is not None:
             return responder(phrase)

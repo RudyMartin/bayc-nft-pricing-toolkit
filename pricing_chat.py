@@ -10,7 +10,8 @@ from types import SimpleNamespace
 
 from bayc import analyze
 from live_data import archive, opensea_key, refresh
-from llm_chat import DEFAULT_MODEL, llm_reply, openrouter_key
+from llm_chat import (DEFAULT_LOCAL_URL, DEFAULT_MODEL, llm_reply, local_transport,
+                      openrouter_key, post_json)
 from pricing_graph import batch_resales, connect, render_token, token_sales, trait_comps
 
 HELP = """Try:
@@ -135,7 +136,9 @@ def main():
     p.add_argument("watchlist",type=Path,nargs="?")
     p.add_argument("--mode",choices=("static","refresh"),default="static")
     p.add_argument("--archive-dir",type=Path,default=Path("output/snapshots"))
-    p.add_argument("--llm",action="store_true",help="route unmatched questions through OpenRouter")
+    llm = p.add_mutually_exclusive_group()
+    llm.add_argument("--llm", action="store_true", help="route unmatched questions through OpenRouter")
+    llm.add_argument("--local-llm", action="store_true", help="use a local OpenAI-compatible model")
     p.add_argument("--ask")
     args=p.parse_args()
     base=json.loads(args.snapshot.read_text(encoding="utf-8"))
@@ -151,10 +154,24 @@ def main():
         replay = False
     model=SimpleNamespace(fee=.02,gas=.01,hurdle=.05,rare_count=250,downside=-.10,upside=.10,
                           monthly=[-.10,0,.10],fx_token="4113",entry=None,exit=None)
-    llm_key = openrouter_key() if args.llm else None
-    llm_model = os.environ.get("OPENROUTER_MODEL", DEFAULT_MODEL)
-    if args.llm and not llm_key:
-        print("OPENROUTER_API_KEY not found; running without the LLM.")
+    llm_key = None
+    llm_model = None
+    llm_post = post_json
+    if args.local_llm:
+        llm_model = os.environ.get("LOCAL_MODEL")
+        if not llm_model:
+            p.error("--local-llm requires LOCAL_MODEL to match the server's model name")
+        try:
+            llm_post = local_transport(os.environ.get("LOCAL_LLM_BASE_URL", DEFAULT_LOCAL_URL))
+        except ValueError as exc:
+            p.error(str(exc))
+        llm_key = os.environ.get("LOCAL_LLM_API_KEY")
+    elif args.llm:
+        llm_key = openrouter_key()
+        if llm_key:
+            llm_model = os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL
+        else:
+            print("OPENROUTER_API_KEY not found; running without the LLM.")
     db = None
 
     def load_state(mode):
@@ -176,16 +193,20 @@ def main():
             db.close()
         db, report = new_db, new_report
         banner = data_status(snapshot, replay=replay)
-        if llm_key:
+        if llm_model:
             banner += f" · LLM {llm_model}"
 
     def reply(question):
+        if re.search(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", question) or (
+            "valid-at" in question.casefold() or "known-at" in question.casefold()
+        ):
+            return "For event-time and knowledge-time cutoffs, use pricing_graph.py with --valid-at and --known-at."
         result = answer(question, db, report)
-        if result == HELP and llm_key:
+        if result == HELP and llm_model:
             traits = [r[0] for r in db.execute("SELECT DISTINCT label FROM supply")]
             routed = llm_reply(question, db, report, traits,
                                lambda phrase: answer(phrase, db, report),
-                               key=llm_key, model=llm_model)
+                               key=llm_key, model=llm_model, post=llm_post)
             if routed:
                 result = routed
         if banner.startswith("Data: Static"):
