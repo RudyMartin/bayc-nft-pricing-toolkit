@@ -7,15 +7,15 @@
 
 ## Set the models
 
-Set the two model IDs independently. These PowerShell examples use the OpenRouter default and a placeholder for the local server's advertised ID.
+The runner starts with [`config.py`](../config.py) on Windows, macOS, and Linux.
+Run `python config.py` to see the resolved settings. For the local arm, set
+`LOCAL_MODEL` to the server's actual ID. You can change `config.py` or use the
+[optional local settings file](../README.md#start-on-windows-macos-or-linux).
+CLI flags override an explicitly selected `--env-file .env`, which overrides
+`config.py` defaults. No shell environment settings are read.
+Store API keys through `swarm_auth`.
 
-```powershell
-$env:OPENROUTER_MODEL = 'qwen/qwen3.6-35b-a3b'
-$env:LOCAL_MODEL = '<server ID for Qwen3.6-35B-A3B>'
-$env:LOCAL_LLM_BASE_URL = 'http://127.0.0.1:8080/v1'
-```
-
-The runner and the chat also accept `--openrouter-model` and `--local-model` overrides. For a same-model comparison, verify that the local alias actually serves **Qwen3.6-35B-A3B**. Record the local checkpoint revision, quantization, and serving settings alongside the results. A matching family name does not establish identical weights or runtime settings.
+For a same-model comparison, verify that the local alias actually serves **Qwen3.6-35B-A3B**. Record the local checkpoint revision, quantization, and serving settings alongside the results. A matching family name does not establish identical weights or runtime settings.
 
 ## Run from the repository root
 

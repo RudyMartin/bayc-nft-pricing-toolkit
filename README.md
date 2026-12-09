@@ -202,6 +202,47 @@ python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Did #6452 resel
 python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Which apes are worth bidding on at 30 days?"
 ```
 
+### Start on Windows, macOS, or Linux
+
+From the repository root, run these Python commands on any OS:
+
+```bash
+python config.py
+python pricing_chat.py dec08_snapshot.json watchlist.json
+python -m experiments.run_bayc exp-bayc-1 --baseline-only
+```
+
+Use `python3` if that is how Python is installed on your system, or `py -3` on
+Windows. The chat and experiment runner load [`config.py`](config.py) at startup.
+Running it directly displays the resolved model settings and the names of the
+optional credentials. The graph-only commands above work without credentials.
+
+For local inference, set `LOCAL_MODEL` in `config.py` to the exact ID advertised
+by your server. To keep your edits outside tracked files, optionally copy
+[`.env.example`](.env.example) to the ignored `.env` file:
+
+| Shell | Command |
+|---|---|
+| Windows PowerShell | `Copy-Item .env.example .env` |
+| Windows Command Prompt | `copy .env.example .env` |
+| macOS or Linux | `cp .env.example .env` |
+
+Precedence is CLI flags, an explicitly selected settings file, then `config.py` defaults.
+Use `--env-file .env` to load your copy on any OS. Startup does not read shell
+environment variables or automatically load a file from the current directory.
+API keys are resolved through `swarm_auth` and their values aren't printed or
+read from either settings file.
+
+**Why explicit startup settings?** Terminals, IDEs, and launchers can inherit
+environment variables from other tools. Ignoring inherited model settings
+prevents an unrelated value from silently changing the benchmark model or
+redirecting the local backend. Requiring `--env-file` also makes opening the
+project in a different working directory insufficient to select a different
+settings file. The loader accepts only the three named model settings, and
+credentials are requested separately through `swarm_auth`. These choices make
+the selected configuration easier to reproduce and review. They do not
+authenticate a model server, so only configure endpoints you trust.
+
 The default chat runs the graph and pricing queries locally. To handle unmatched phrasing with a model, choose one optional backend:
 
 - **Local A3B:** Set `LOCAL_MODEL` to the model ID reported by your server and run with `--local-llm`. `LOCAL_LLM_BASE_URL` defaults to `http://127.0.0.1:8080/v1`. Provision `LOCAL_LLM_API_KEY` in swarm_auth only if your server requires one.
