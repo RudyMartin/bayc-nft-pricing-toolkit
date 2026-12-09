@@ -141,7 +141,7 @@ def main():
     llm.add_argument("--local-llm", action="store_true", help="use a local OpenAI-compatible model")
     p.add_argument("--openrouter-model", help="override OPENROUTER_MODEL with --llm")
     p.add_argument("--local-model", help="override LOCAL_MODEL with --local-llm")
-    p.add_argument("--env-file", type=Path, help="non-secret model settings (default: .env)")
+    p.add_argument("--env-file", type=Path, help="optional non-secret model settings file")
     p.add_argument("--ask")
     args=p.parse_args()
     try:
@@ -169,7 +169,7 @@ def main():
     if args.local_llm:
         llm_model = args.local_model or settings.get("LOCAL_MODEL")
         if not llm_model:
-            p.error("--local-llm requires --local-model or LOCAL_MODEL to match the server's model name")
+            p.error("--local-llm requires --local-model or a configured LOCAL_MODEL to match the server's model name")
         try:
             llm_post = local_transport(settings.get("LOCAL_LLM_BASE_URL", DEFAULT_LOCAL_URL))
         except ValueError as exc:

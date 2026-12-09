@@ -126,7 +126,7 @@ def main():
     parser.add_argument("--local-url", help="override the configured local server")
     parser.add_argument("--baseline-only", action="store_true")
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--env-file", type=Path, help="non-secret model settings (default: .env)")
+    parser.add_argument("--env-file", type=Path, help="optional non-secret model settings file")
     args = parser.parse_args()
     try:
         settings = load_settings(args.env_file)

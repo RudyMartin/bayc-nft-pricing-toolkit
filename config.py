@@ -1,7 +1,6 @@
 """Load optional, non-secret settings shared by the chat and experiments."""
 import argparse
 import json
-import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -14,15 +13,12 @@ SETTINGS = ("OPENROUTER_MODEL", "LOCAL_MODEL", "LOCAL_LLM_BASE_URL")
 
 
 def load_settings(path=None):
-    """Read .env or an explicit file. Process environment values take precedence."""
-    file = Path(".env") if path is None else Path(path)
+    """Use Python defaults and an explicitly selected non-secret settings file."""
     values = {key: globals()[key] for key in SETTINGS}
-    try:
-        lines = file.read_text(encoding="utf-8-sig").splitlines()
-    except FileNotFoundError:
-        if path is not None:
-            raise
-        lines = []
+    if path is None:
+        return values
+    file = Path(path)
+    lines = file.read_text(encoding="utf-8-sig").splitlines()
     for number, line in enumerate(lines, 1):
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
@@ -38,7 +34,6 @@ def load_settings(path=None):
             value = value[1:-1]
         if value:
             values[key] = value
-    values.update({key: os.environ[key] for key in SETTINGS if os.environ.get(key)})
     return values
 
 

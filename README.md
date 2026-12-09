@@ -227,10 +227,21 @@ by your server. To keep your edits outside tracked files, optionally copy
 | Windows Command Prompt | `copy .env.example .env` |
 | macOS or Linux | `cp .env.example .env` |
 
-Precedence is CLI flags, shell variables, `.env`, then `config.py` defaults.
-Use `--env-file path/to/settings.env` to select another settings file on any OS.
+Precedence is CLI flags, an explicitly selected settings file, then `config.py` defaults.
+Use `--env-file .env` to load your copy on any OS. Startup does not read shell
+environment variables or automatically load a file from the current directory.
 API keys are resolved through `swarm_auth` and their values aren't printed or
 read from either settings file.
+
+**Why explicit startup settings?** Terminals, IDEs, and launchers can inherit
+environment variables from other tools. Ignoring inherited model settings
+prevents an unrelated value from silently changing the benchmark model or
+redirecting the local backend. Requiring `--env-file` also makes opening the
+project in a different working directory insufficient to select a different
+settings file. The loader accepts only the three named model settings, and
+credentials are requested separately through `swarm_auth`. These choices make
+the selected configuration easier to reproduce and review. They do not
+authenticate a model server, so only configure endpoints you trust.
 
 The default chat runs the graph and pricing queries locally. To handle unmatched phrasing with a model, choose one optional backend:
 

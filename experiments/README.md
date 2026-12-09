@@ -11,7 +11,8 @@ The runner starts with [`config.py`](../config.py) on Windows, macOS, and Linux.
 Run `python config.py` to see the resolved settings. For the local arm, set
 `LOCAL_MODEL` to the server's actual ID. You can change `config.py` or use the
 [optional local settings file](../README.md#start-on-windows-macos-or-linux).
-CLI flags override shell variables, which override `.env` and the defaults.
+CLI flags override an explicitly selected `--env-file .env`, which overrides
+`config.py` defaults. No shell environment settings are read.
 Store API keys through `swarm_auth`.
 
 For a same-model comparison, verify that the local alias actually serves **Qwen3.6-35B-A3B**. Record the local checkpoint revision, quantization, and serving settings alongside the results. A matching family name does not establish identical weights or runtime settings.
