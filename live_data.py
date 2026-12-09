@@ -225,5 +225,13 @@ def archive(folder, snapshot, config):
     return path
 
 
-def key_from_environment():
-    return os.environ.get("OPENSEA_API_KEY") or None
+def opensea_key():
+    """Return the OpenSea API key via swarm_auth, else the environment, else None."""
+    try:
+        from swarm_auth import get_credential
+    except ImportError:
+        return os.environ.get("OPENSEA_API_KEY") or None
+    try:
+        return get_credential("OPENSEA_API_KEY") or None
+    except Exception:
+        return None

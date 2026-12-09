@@ -8,7 +8,7 @@ from math import floor
 from types import SimpleNamespace
 
 from bayc import analyze
-from live_data import archive, key_from_environment, refresh
+from live_data import archive, opensea_key, refresh
 from pricing_graph import batch_resales, connect, render_token, token_sales, trait_comps
 
 HELP = """Try:
@@ -157,7 +157,7 @@ def main():
             return
         snapshot, current = base, config
         if mode == "refresh":
-            snapshot, current = refresh(base, config, key=key_from_environment())
+            snapshot, current = refresh(base, config, key=opensea_key())
         try:
             new_report = analyze(snapshot,current,model)
             new_db = connect(snapshot)
