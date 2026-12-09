@@ -1,5 +1,9 @@
 # BAYC Pricing Toolkit
 
+[![License: CC0-1.0](https://img.shields.io/badge/License-CC0--1.0-lightgrey.svg)](https://creativecommons.org/publicdomain/zero/1.0/)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![X: @realrudymartin](https://img.shields.io/badge/X-%40realrudymartin-000000?logo=x)](https://x.com/realrudymartin)
+
 A Python research toolkit for Bored Ape Yacht Club sales, listing comps and ETH/USD exposure. The included research snapshot is dated Dec. 8, 2026. It covers 90 days of sales and an observed subset of OpenSea listings.
 
 This is a research tool, not financial advice. The snapshot is dated, its listing coverage is partial, and prices are estimates. Verify current market data before acting.
