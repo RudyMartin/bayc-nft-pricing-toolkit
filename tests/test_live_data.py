@@ -1,18 +1,38 @@
 """Refresh adapters, missing credentials, and snapshot replay."""
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
-from live_data import BAYC, COINBASE_TICKER, WETH, archive, refresh
+from live_data import BAYC, COINBASE_TICKER, WETH, archive, opensea_key, refresh
 from pricing_chat import data_status
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 12, 9, 1, tzinfo=timezone.utc)
 BUYER = "0x" + "1" * 40
 SELLER = "0x" + "2" * 40
+
+
+class CredentialChecks(unittest.TestCase):
+    def test_missing_swarm_key_falls_back_to_environment(self):
+        lookup = Mock(return_value=None)
+        with patch.dict(sys.modules, {"swarm_auth": SimpleNamespace(get_credential=lookup)}):
+            with patch.dict(os.environ, {"OPENSEA_API_KEY": "environment-fixture"}):
+                self.assertEqual(opensea_key(), "environment-fixture")
+        lookup.assert_called_once_with("OPENSEA_API_KEY")
+
+    def test_swarm_lookup_error_falls_back_to_environment(self):
+        lookup = Mock(side_effect=RuntimeError("credential provider unavailable"))
+        with patch.dict(sys.modules, {"swarm_auth": SimpleNamespace(get_credential=lookup)}):
+            with patch.dict(os.environ, {"OPENSEA_API_KEY": "environment-fixture"}):
+                self.assertEqual(opensea_key(), "environment-fixture")
+        lookup.assert_called_once_with("OPENSEA_API_KEY")
 
 
 class RefreshChecks(unittest.TestCase):
