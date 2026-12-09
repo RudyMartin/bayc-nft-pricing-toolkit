@@ -202,7 +202,17 @@ python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Did #6452 resel
 python pricing_chat.py dec08_snapshot.json watchlist.json --ask "Which apes are worth bidding on at 30 days?"
 ```
 
-Pass `--llm` to route questions the rule matcher cannot answer through OpenRouter. The model first maps the question onto an existing screen; if none fits, it answers from the same query results only, so prices stay grounded in the snapshot. Set `OPENROUTER_API_KEY` (resolved through swarm_auth when present, else the environment); `OPENROUTER_MODEL` overrides the default `deepseek/deepseek-v4-pro`. Without a key the chat stays rule-based and makes no network calls.
+The default chat runs the graph and pricing queries locally. To handle unmatched phrasing with a model, choose one optional backend:
+
+- **Local A3B:** Set `LOCAL_MODEL` to the model ID reported by your server and run with `--local-llm`. `LOCAL_LLM_BASE_URL` defaults to `http://127.0.0.1:8080/v1`. Set `LOCAL_LLM_API_KEY` only if your server requires one.
+- **OpenRouter:** Run with `--llm` and configure `OPENROUTER_API_KEY` through swarm_auth or the environment. The default is `qwen/qwen3.6-35b-a3b`; override it with `OPENROUTER_MODEL`. A missing key leaves the deterministic chat active.
+
+```bash
+python pricing_chat.py dec08_snapshot.json watchlist.json --local-llm
+python pricing_chat.py dec08_snapshot.json watchlist.json --llm
+```
+
+The optional model routes unfamiliar questions into existing tools and can explain returned facts. Python still computes prices and enforces query cutoffs. Use the graph CLI for intraday event-time and knowledge-time replay. See [Experiments](experiments/README.md) for independent model settings and the reproducible **exp-bayc-1** (graph versus OpenRouter) and **bayc-2** (local versus OpenRouter) runs. The [graph vs. Qwen report](research/graph-vs-qwen.md) records the verified baseline.
 
 The graph joins the same inputs in an in-memory SQLite database. Its `edges` view exposes links between apes, traits, sales, transactions and wallets. Historical comp and resale queries apply an inclusive UTC date cutoff to sales. Trait labels come from the snapshot. USD estimates for individual fills use the previous UTC close, which avoids using a close that was unavailable at the trade time. Pricing and bid answers use the dated watchlist rather than replaying its estimates at historical dates.
 
