@@ -14,9 +14,9 @@ class DeveloperConfigChecks(unittest.TestCase):
         ):
             path = Path(directory) / ".env"
             path.write_text('# Local settings\nLOCAL_MODEL="file-model"\n'
-                            'OPENROUTER_MODEL=qwen/qwen3.6-35b-a3b\n', encoding="utf-8")
+                            'OPENROUTER_MODEL=qwen/qwen4-35b-a3b\n', encoding="utf-8")
             self.assertEqual(load_settings(path), {
-                "LOCAL_MODEL": "file-model", "OPENROUTER_MODEL": "qwen/qwen3.6-35b-a3b",
+                "LOCAL_MODEL": "file-model", "OPENROUTER_MODEL": "qwen/qwen4-35b-a3b",
                 "LOCAL_LLM_BASE_URL": "http://127.0.0.1:8080/v1"
             })
             self.assertIsNone(load_settings()["LOCAL_MODEL"])

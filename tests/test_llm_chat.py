@@ -53,7 +53,7 @@ class ChatChecks(unittest.TestCase):
 
 
     def test_default_and_local_transport(self):
-        self.assertEqual(DEFAULT_MODEL, "qwen/qwen3.6-35b-a3b")
+        self.assertEqual(DEFAULT_MODEL, "qwen/qwen4-35b-a3b")
         post = Mock(return_value=responder_text("local"))
         messages = [{"role": "user", "content": "hi"}]
         self.assertEqual(chat(messages, key=None, model="local-a3b",

@@ -246,7 +246,7 @@ authenticate a model server, so only configure endpoints you trust.
 The default chat runs the graph and pricing queries locally. To handle unmatched phrasing with a model, choose one optional backend:
 
 - **Local A3B:** Set `LOCAL_MODEL` to the model ID reported by your server and run with `--local-llm`. `LOCAL_LLM_BASE_URL` defaults to `http://127.0.0.1:8080/v1`. Provision `LOCAL_LLM_API_KEY` in swarm_auth only if your server requires one.
-- **OpenRouter:** Run with `--llm` and configure `OPENROUTER_API_KEY` through swarm_auth. The default is `qwen/qwen3.6-35b-a3b`; override it with `OPENROUTER_MODEL`. A missing key leaves the deterministic chat active.
+- **OpenRouter:** Run with `--llm` and configure `OPENROUTER_API_KEY` through swarm_auth. The default is `qwen/qwen4-35b-a3b`; override it with `OPENROUTER_MODEL`. A missing key leaves the deterministic chat active.
 
 ```bash
 python pricing_chat.py dec08_snapshot.json watchlist.json --local-llm
