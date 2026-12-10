@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
-OPENROUTER_MODEL = "qwen/qwen3.6-35b-a3b"
+OPENROUTER_MODEL = "qwen/qwen4-35b-a3b"
 LOCAL_MODEL = None  # Set to the exact model ID advertised by your local server.
 LOCAL_LLM_BASE_URL = "http://127.0.0.1:8080/v1"
 
